@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>個人領用料</title>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      line-height: 1.5;
+    }
+    .hidden { display: none !important; }
+    .container { max-width: 1024px; width: 100%; margin: 0 auto; padding: 0 16px; }
+
+    /* Header */
+    .header {
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #ffffff;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 18px; font-weight: 700; margin: 0; color: #0f172a; }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+      font-family: inherit;
+      text-decoration: none;
+    }
+    .btn-primary { background: #0f172a; color: #ffffff; }
+    .btn-primary:hover { background: #1e293b; }
+    .btn-indigo { background: #eef2ff; color: #4338ca; }
+    .btn-indigo:hover { background: #e0e7ff; }
+    .btn-emerald { background: #ecfdf5; color: #047857; }
+    .btn-emerald:hover { background: #d1fae5; }
+    .btn-slate { background: #f1f5f9; color: #475569; }
+    .btn-slate:hover { background: #e2e8f0; color: #0f172a; }
+    .btn-danger-ghost { background: #f1f5f9; color: #64748b; }
+    .btn-danger-ghost:hover { background: #fff1f2; color: #e11d48; }
+    .btn-lg { width: 100%; padding: 11px 16px; font-size: 14px; border-radius: 12px; }
+
+    /* Tabs */
+    .tablist {
+      display: flex;
+      gap: 6px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      background: transparent;
+      color: #475569;
+      font-family: inherit;
+      transition: background-color 0.15s, color 0.15s;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: #0f172a;
+      color: #ffffff;
+    }
+    .tab-btn[aria-selected="false"]:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    /* Main & Cards */
+    .main { flex: 1; padding: 24px 0 40px; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .card-tight { padding: 14px 18px; border-radius: 12px; }
+    .card-form { max-width: 672px; margin: 0 auto; padding: 24px; }
+    .stack-md > * + * { margin-top: 16px; }
+    .stack-lg > * + * { margin-top: 20px; }
+
+    .section-title { font-size: 16px; font-weight: 700; margin: 0 0 4px; color: #0f172a; }
+    .section-sub { font-size: 12px; color: #64748b; margin: 0 0 18px; }
+    .card-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    /* Form Controls */
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+    .input, .select, .textarea {
+      width: 100%;
+      font-size: 14px;
+      font-family: inherit;
+      padding: 8px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #0f172a;
+      outline: none;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: #0f172a;
+      box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.12);
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .uppercase { text-transform: uppercase; }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-stock-form { display: grid; grid-template-columns: 4fr 4fr 2fr 2fr; gap: 12px; align-items: end; }
+    .grid-history-filter { display: grid; grid-template-columns: 3fr 3fr 4fr 2fr; gap: 12px; align-items: end; }
+    @media (max-width: 720px) {
+      .grid-2, .grid-stock-form, .grid-history-filter { grid-template-columns: 1fr; }
+      .tab-btn { font-size: 13px; padding: 8px 6px; }
+    }
+
+    /* Colored Boxes */
+    .box-emerald {
+      padding: 16px;
+      border-radius: 12px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+    }
+    .box-amber {
+      padding: 16px;
+      border-radius: 12px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+    }
+    .box-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .box-title-emerald { font-size: 12px; font-weight: 700; color: #065f46; }
+    .box-hint-emerald { font-size: 11px; color: #047857; }
+    .box-title-amber { font-size: 12px; font-weight: 700; color: #78350f; }
+
+    .input-group { display: flex; gap: 6px; }
+    .checkbox-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #334155;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    /* Tables */
+    .table-card { padding: 0; overflow: hidden; }
+    .table-top {
+      padding: 14px 16px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    thead tr { background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+    th {
+      padding: 11px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+      white-space: nowrap;
+    }
+    td {
+      padding: 12px 16px;
+      font-size: 14px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+    tbody tr:hover { background: #f8fafc; }
+    .text-right { text-align: right; }
+    .nowrap { white-space: nowrap; }
+    .empty-cell { text-align: center; padding: 32px 16px; color: #94a3b8; font-size: 14px; }
+
+    /* Badges & Text */
+    .badge-line {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #0f172a;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .mac-stock { font-size: 12px; font-weight: 600; color: #4338ca; }
+    .mac-new { font-size: 12px; color: #047857; }
+    .mac-old { font-size: 12px; color: #b45309; }
+    .muted-sm { font-size: 12px; color: #64748b; }
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: #4f46e5;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .link-btn:hover { color: #3730a3; }
+
+    /* KPI Row */
+    .kpi-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .kpi-val { font-size: 24px; font-weight: 700; color: #0f172a; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.58);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-panel {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      max-width: 480px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.15);
+    }
+    .modal-panel-sm { max-width: 390px; }
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .close-btn {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 6px;
+      display: flex;
+    }
+    .close-btn:hover { background: #f1f5f9; color: #0f172a; }
+
+    .qr-stage {
+      background: #0f172a;
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+    .qr-video { width: 100%; height: 176px; object-fit: cover; border-radius: 8px; }
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 160px;
+      overflow-y: auto;
+      margin-top: 8px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: #f1f5f9;
+      color: #1e293b;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .chip button {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      padding: 0;
+    }
+    .chip button:hover { color: #e11d48; }
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 11px;
+      border-radius: 9999px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+    .filter-chip:hover { background: #f1f5f9; color: #0f172a; }
+    .filter-chip.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+    .pagination-bar {
+      padding: 12px 16px;
+      border-top: 1px solid #e2e8f0;
+      background: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: #475569;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 340px;
+    }
+    .toast {
+      padding: 10px 16px;
+      border-radius: 10px;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 10px 15px -3px rgba(15, 23, 42, 0.2);
+      transition: opacity 0.3s;
+    }
+    .toast-success { background: #0f172a; }
+    .toast-error { background: #e11d48; }
+    .toast-info { background: #4f46e5; }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="container">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 18h.01M10 18h.01M15 10v4M17.84 7.17a4 4 0 0 0-5.66 0M20.66 4.34a8 8 0 0 0-11.31 0"/></svg>
+          </div>
+          <h1 class="brand-title">個人領用料</h1>
+        </div>
+        <div class="header-actions">
+          <button id="btn-open-gas-modal" type="button" class="btn btn-slate">
+            <span id="gas-status-dot" style="width:8px; height:8px; border-radius:9999px; background:#94a3b8; display:inline-block;"></span>
+            <span id="gas-status-label">單機模式</span>
+          </button>
+          <button id="btn-open-import-models" type="button" class="btn btn-indigo">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6M9 15l3-3 3 3"/></svg>
+            <span>型號批次匯入</span>
+          </button>
+
+        </div>
+      </div>
+
+      <!-- 3-Tab Navigation -->
+      <nav class="tablist" role="tablist" aria-label="功能分頁">
+        <button type="button" role="tab" data-tab="replace" aria-selected="true" class="tab-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+          <span>異動登記</span>
+        </button>
+        <button type="button" role="tab" data-tab="history" aria-selected="false" class="tab-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><circle cx="11" cy="15" r="2"/><path d="m12.5 16.5 1.5 1.5"/></svg>
+          <span>替換查詢</span>
+        </button>
+        <button type="button" role="tab" data-tab="stock" aria-selected="false" class="tab-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          <span>庫存</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container">
+      <!-- TAB 1: 異動登記 -->
+      <section id="panel-replace">
+        <div class="card card-form">
+          <h2 class="section-title" style="margin-bottom:16px;">異動登記</h2>
+
+          <form id="replace-form" class="stack-lg">
+            <div class="grid-2">
+              <div>
+                <label for="rep-line-id" class="form-label">使用專線編號（僅大寫英數）*</label>
+                <input id="rep-line-id" type="text" required placeholder="例：LINETP1001" class="input mono uppercase" />
+              </div>
+              <div>
+                <label for="rep-date" class="form-label">異動 / 替換日期 *</label>
+                <input id="rep-date" type="date" required class="input" />
+              </div>
+            </div>
+
+            <div class="box-emerald stack-md">
+              <div class="box-header" style="margin-bottom:0;">
+                <span class="box-title-emerald">1. 裝上線的機器（從個人領用料選擇）</span>
+                <span class="box-hint-emerald">送出後將自動從庫存扣除</span>
+              </div>
+              <div>
+                <label for="rep-stock-pick" class="form-label">選擇個人領用料（型號 / MAC） *</label>
+                <select id="rep-stock-pick" required class="select"></select>
+              </div>
+              <div class="input-group">
+                <input id="rep-stock-filter" type="text" placeholder="輸入型號或 MAC 末幾碼快速過濾..." class="input" style="font-size:13px; padding:7px 10px;" />
+                <button type="button" id="btn-scan-pick-stock" class="btn btn-indigo nowrap" title="掃描新機二維條碼自動選取">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1"/></svg>
+                  <span>掃碼快選</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="box-amber stack-md">
+              <div class="box-header" style="margin-bottom:0;">
+                <span class="box-title-amber">2. 替換下來的機器（舊機，若新裝專線可留空）</span>
+              </div>
+              <div class="grid-2">
+                <div>
+                  <label for="rep-old-model" class="form-label">替換下來的機器型號（可輸入搜尋）</label>
+                  <input id="rep-old-model" type="text" list="models-datalist" placeholder="輸入搜尋或點選（無舊機留空）" class="input" autocomplete="off" />
+                </div>
+                <div>
+                  <label for="rep-old-mac" class="form-label">替換下來的機器 MAC（僅大寫英數）</label>
+                  <div class="input-group">
+                    <input id="rep-old-mac" type="text" maxlength="17" placeholder="掃碼或輸入 001A2B3C4D5E" class="input mono uppercase" />
+                    <button type="button" data-scan-target="rep-old-mac" class="btn btn-indigo nowrap" title="二維條碼掃描輸入">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1"/></svg>
+                      <span>掃碼</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <label class="checkbox-row">
+                <input id="rep-return-to-stock" type="checkbox" />
+                <span>將換下的機器順便收回「個人領用料」（標記為退回備品）</span>
+              </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg">
+              <span>儲存異動紀錄</span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 2: 替換日期查詢 -->
+      <section id="panel-history" class="hidden stack-lg">
+        <div class="card stack-md">
+          <div class="card-header-row" style="margin-bottom:0;">
+            <h2 class="section-title" style="margin:0;">依日期查詢替換下來與專線使用紀錄</h2>
+            <div class="header-actions">
+              <button type="button" data-date-preset="today" class="btn btn-slate">今天</button>
+              <button type="button" data-date-preset="7days" class="btn btn-slate">近 7 天</button>
+              <button type="button" data-date-preset="all" class="btn btn-slate">全部日期</button>
+              <button type="button" id="btn-export-csv" class="btn btn-emerald">匯出 CSV</button>
+            </div>
+          </div>
+
+          <div class="grid-history-filter">
+            <div>
+              <label for="hist-start-date" class="form-label">開始日期</label>
+              <input id="hist-start-date" type="date" class="input" />
+            </div>
+            <div>
+              <label for="hist-end-date" class="form-label">結束日期</label>
+              <input id="hist-end-date" type="date" class="input" />
+            </div>
+            <div>
+              <label for="hist-keyword" class="form-label">專線編號 / 型號 / MAC</label>
+              <div class="input-group">
+                <input id="hist-keyword" type="text" placeholder="搜尋專線、型號或 MAC..." class="input" />
+                <button type="button" data-scan-target="hist-keyword" class="btn btn-indigo nowrap" title="相機掃描二維條碼查詢">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1"/></svg>
+                  <span>掃碼</span>
+                </button>
+              </div>
+            </div>
+            <div>
+              <label class="checkbox-row" style="padding-bottom:8px;">
+                <input id="hist-only-replaced" type="checkbox" />
+                <span>僅看有替換舊機</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-top" style="background:#f8fafc;">
+            <span class="muted-sm" style="font-weight:600; color:#475569;">查詢結果</span>
+            <span id="hist-result-count" class="muted-sm">0 筆</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>日期</th>
+                  <th>專線編號</th>
+                  <th>裝上線機器（型號 / MAC）</th>
+                  <th>替換下來機器（型號 / MAC）</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: 個人領用料 -->
+      <section id="panel-stock" class="hidden stack-lg">
+        <div class="card card-tight kpi-row">
+          <span class="muted-sm" style="font-size:14px; font-weight:600; color:#475569;">個人領用料數量</span>
+          <span id="kpi-stock-count" class="kpi-val">0 台</span>
+        </div>
+
+        <div class="card">
+          <div class="card-header-row">
+            <h2 class="section-title" style="margin:0;">新增個人領用料</h2>
+            <button type="button" id="btn-inline-import-models" class="link-btn">+ 批次匯入 / 管理型號選單</button>
+          </div>
+          <form id="add-stock-form" class="grid-stock-form">
+            <div>
+              <label for="new-stock-model" class="form-label">機器型號（可輸入搜尋）*</label>
+              <input id="new-stock-model" type="text" required list="models-datalist" placeholder="輸入關鍵字搜尋或點選型號" class="input" autocomplete="off" />
+            </div>
+            <div>
+              <label for="new-stock-mac" class="form-label">機器 MAC（僅大寫英數，無符號）*</label>
+              <div class="input-group">
+                <input id="new-stock-mac" type="text" required maxlength="17" placeholder="掃碼或輸入 AABBCC112233" class="input mono uppercase" />
+                <button type="button" data-scan-target="new-stock-mac" class="btn btn-indigo nowrap" title="二維條碼掃描輸入">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1"/></svg>
+                  <span>掃碼</span>
+                </button>
+              </div>
+            </div>
+            <div>
+              <label for="new-stock-note" class="form-label">備註</label>
+              <input id="new-stock-note" type="text" placeholder="新機 / 備品" class="input" />
+            </div>
+            <div>
+              <button type="submit" class="btn btn-primary" style="width:100%; padding:9px 12px; font-size:14px;">
+                加入庫存
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-top">
+            <h2 class="section-title" style="margin:0;">個人領用料清單（型號與 MAC）</h2>
+            <div>
+              <select id="stock-model-filter" class="select" style="width:220px; max-width:100%; padding:6px 10px; font-size:13px;"></select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>機器型號</th>
+                  <th>機器 MAC</th>
+                  <th>備註</th>
+                  <th class="text-right">操作</th>
+                </tr>
+              </thead>
+              <tbody id="stock-table-body"></tbody>
+            </table>
+          </div>
+          <div id="stock-pagination" class="pagination-bar hidden">
+            <button type="button" id="btn-stock-prev" class="btn btn-slate">上一頁</button>
+            <span id="stock-page-info">第 1 / 1 頁</span>
+            <button type="button" id="btn-stock-next" class="btn btn-slate">下一頁</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Batch Import Models Modal -->
+  <div id="import-models-modal" class="hidden modal-backdrop">
+    <div class="modal-panel stack-md">
+      <div class="modal-header">
+        <div>
+          <h3 class="section-title" style="margin:0;">機器型號批次匯入與選單管理</h3>
+          <p class="muted-sm" style="margin:2px 0 0;">匯入後將同步更新所有表單的機器型號下拉選單</p>
+        </div>
+        <button type="button" id="btn-close-import-models" class="close-btn" aria-label="關閉">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div>
+        <div class="card-header-row" style="margin-bottom:6px;">
+          <label for="import-models-text" class="form-label" style="margin:0;">貼上多筆型號（每行一個，或逗號分隔）</label>
+          <label class="btn btn-slate" style="margin:0;">
+            <span>讀取 CSV / TXT</span>
+            <input id="import-models-file" type="file" accept=".csv,.txt" class="hidden" />
+          </label>
+        </div>
+        <textarea id="import-models-text" rows="4" placeholder="Cisco ISR 4331&#10;FortiGate 80F&#10;MikroTik CCR2004&#10;Aruba 2930F" class="textarea"></textarea>
+        <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+          <button type="button" id="btn-confirm-import-models" class="btn btn-primary" style="padding:8px 16px;">批次匯入型號</button>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid #e2e8f0; padding-top:12px;">
+        <div class="card-header-row" style="margin-bottom:8px;">
+          <span class="form-label" style="margin:0;">目前清單內的型號（<span id="models-count-badge">0</span> 種）</span>
+          <input id="import-models-search" type="text" placeholder="搜尋已匯入型號..." class="input" style="width:160px; padding:4px 10px; font-size:12px;" />
+        </div>
+        <div id="models-chip-list" class="chip-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2D Barcode Scanner Modal -->
+  <div id="qr-modal" class="hidden modal-backdrop">
+    <div class="modal-panel modal-panel-sm stack-md">
+      <div class="modal-header">
+        <h3 class="section-title" style="margin:0;">二維條碼 MAC 掃描輸入</h3>
+        <button type="button" id="btn-close-qr" class="close-btn" aria-label="關閉">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="qr-stage">
+        <video id="qr-video" class="hidden qr-video" playsinline muted></video>
+        <div id="qr-placeholder" style="padding:16px 8px;">
+          <p id="qr-status-text" style="font-size:12px; color:#cbd5e1; margin:0;">正在啟動相機，或直接使用外接掃描槍掃碼...</p>
+        </div>
+      </div>
+
+      <div>
+        <label for="qr-raw-input" class="form-label">掃描槍感應框（自動過濾符號，僅保留大寫英數）</label>
+        <input id="qr-raw-input" type="text" placeholder="掃描槍游標停於此處直接掃碼..." class="input mono uppercase" />
+        <div class="muted-sm" style="margin-top:6px;">轉換結果：<strong id="qr-parsed-preview" class="mono" style="color:#4338ca;">-</strong></div>
+      </div>
+
+      <div class="grid-2" style="gap:8px;">
+        <button type="button" id="btn-start-camera" class="btn btn-slate" style="padding:8px;">重啟相機</button>
+        <button type="button" id="btn-sim-qr" class="btn btn-indigo" style="padding:8px;">模擬掃到條碼</button>
+      </div>
+
+      <button type="button" id="btn-confirm-qr" class="btn btn-primary btn-lg" style="padding:10px;">確認帶入 MAC</button>
+    </div>
+  </div>
+
+  <!-- Google Sheets (GAS) Connection Modal -->
+  <div id="gas-modal" class="hidden modal-backdrop">
+    <div class="modal-panel stack-md">
+      <div class="modal-header">
+        <div>
+          <h3 class="section-title" style="margin:0;">連接 Google 試算表（多人同步）</h3>
+          <p class="muted-sm" style="margin:2px 0 0;">貼上你的 Google Apps Script 網頁應用程式網址（/exec）即可自動同步</p>
+        </div>
+        <button type="button" id="btn-close-gas" class="close-btn" aria-label="關閉">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div>
+        <label for="gas-url-input" class="form-label">Apps Script 網址（https://script.google.com/macros/s/.../exec）</label>
+        <input id="gas-url-input" type="url" placeholder="https://script.google.com/macros/s/xxxxx/exec" class="input mono" style="font-size:12px;" />
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center;">
+        <button type="button" id="btn-copy-gas-code" class="btn btn-indigo">複製 Apps Script 程式碼</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="btn-disconnect-gas" class="btn btn-slate">切回單機模式</button>
+          <button type="button" id="btn-save-gas" class="btn btn-primary" style="padding:8px 14px;">儲存並同步</button>
+        </div>
+      </div>
+
+      <div id="gas-code-wrap" class="hidden">
+        <label for="gas-code-preview" class="form-label">Apps Script 程式碼（若自動複製被瀏覽器擋下，可直接全選複製）</label>
+        <textarea id="gas-code-preview" rows="6" readonly class="textarea mono" style="font-size:11px; background:#f8fafc;"></textarea>
+      </div>
+
+      <div style="border-top:1px solid #e2e8f0; padding-top:10px; font-size:12px; color:#64748b;">
+        試算表需包含三個分頁：<b>個人領用料</b>（id, model, mac, note）、<b>異動紀錄</b>（id, date, lineId, newModel, newMac, oldModel, oldMac）、<b>機器型號</b>（model）。
+      </div>
+    </div>
+  </div>
+
+  <datalist id="models-datalist"></datalist>
+
+  <!-- Toast -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'simple_machine_tracker_v4';
+      const GAS_URL_KEY = 'simple_machine_tracker_gas_url';
+      const TODAY = '2026-12-03';
+
+      const INITIAL_MODELS = [
+        'Cisco ISR 4321',
+        'Cisco 2911',
+        'MikroTik RB5009UG',
+        'MikroTik RB4011',
+        'FortiGate 60F',
+        'FortiGate 50E',
+        'Juniper EX2300-24T'
+      ];
+
+      const INITIAL_STOCK = [
+        { id: 'M001', model: 'Cisco ISR 4321', mac: '001A2B3C4D01', note: '全新備品' },
+        { id: 'M002', model: 'Cisco ISR 4321', mac: '001A2B3C4D02', note: '全新備品' },
+        { id: 'M003', model: 'MikroTik RB5009UG', mac: '48A98A123456', note: '備品機' },
+        { id: 'M004', model: 'FortiGate 60F', mac: '906CAC778899', note: '測試良品' },
+        { id: 'M005', model: 'Juniper EX2300-24T', mac: '2C6BF5445566', note: '備品機' }
+      ];
+
+      const INITIAL_HISTORY = [
+        {
+          id: 'R001',
+          date: '2026-12-03',
+          lineId: 'LINETP1001',
+          newModel: 'FortiGate 60F',
+          newMac: '906CAC112233',
+          oldModel: 'FortiGate 50E',
+          oldMac: '085B0EAABB01'
+        },
+        {
+          id: 'R002',
+          date: '2026-12-01',
+          lineId: 'LINEKH2045',
+          newModel: 'Cisco ISR 4321',
+          newMac: '001A2B3C4D88',
+          oldModel: 'Cisco 2911',
+          oldMac: '00260A998877'
+        },
+        {
+          id: 'R003',
+          date: '2026-11-28',
+          lineId: 'LINETC3012',
+          newModel: 'MikroTik RB5009UG',
+          newMac: '48A98A556677',
+          oldModel: 'MikroTik RB4011',
+          oldMac: 'B869F4102030'
+        },
+        {
+          id: 'R004',
+          date: '2026-11-25',
+          lineId: 'LINETP1088',
+          newModel: 'Juniper EX2300-24T',
+          newMac: '2C6BF5010203',
+          oldModel: '',
+          oldMac: ''
+        }
+      ];
+
+      const STOCK_PAGE_SIZE = 20;
+      let state = {
+        activeTab: 'replace',
+        gasUrl: '',
+        stockModelFilter: 'ALL',
+        stockPage: 1,
+        models: [],
+        stock: [],
+        history: []
+      };
+
+      function getGasUrl() {
+        try { return localStorage.getItem(GAS_URL_KEY) || ''; } catch (e) { return ''; }
+      }
+
+      function setGasUrl(url) {
+        state.gasUrl = url.trim();
+        try {
+          if (state.gasUrl) localStorage.setItem(GAS_URL_KEY, state.gasUrl);
+          else localStorage.removeItem(GAS_URL_KEY);
+        } catch (e) {}
+        updateGasBadge();
+      }
+
+      function updateGasBadge() {
+        const dot = document.getElementById('gas-status-dot');
+        const label = document.getElementById('gas-status-label');
+        if (state.gasUrl) {
+          dot.style.background = '#10b981';
+          label.textContent = '已連線試算表';
+        } else {
+          dot.style.background = '#94a3b8';
+          label.textContent = '單機模式';
+        }
+      }
+
+      async function syncFromGas() {
+        if (!state.gasUrl) return false;
+        try {
+          const res = await fetch(state.gasUrl, { method: 'GET' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (Array.isArray(data.models)) state.models = data.models;
+          if (Array.isArray(data.stock)) state.stock = data.stock;
+          if (Array.isArray(data.history)) state.history = data.history;
+          saveState();
+          renderAll();
+          return true;
+        } catch (err) {
+          showToast('讀取試算表失敗，請確認網址與權限設定', 'error');
+          return false;
+        }
+      }
+
+      async function postToGas(payload) {
+        if (!state.gasUrl) return;
+        try {
+          await fetch(state.gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+        } catch (err) {
+          showToast('寫入試算表失敗，已先暫存於本機', 'error');
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.stock) && Array.isArray(parsed.history)) {
+              state.models = Array.isArray(parsed.models) && parsed.models.length
+                ? parsed.models
+                : JSON.parse(JSON.stringify(INITIAL_MODELS));
+              state.stock = parsed.stock;
+              state.history = parsed.history;
+              return;
+            }
+          }
+        } catch (e) {}
+        state.models = JSON.parse(JSON.stringify(INITIAL_MODELS));
+        state.stock = JSON.parse(JSON.stringify(INITIAL_STOCK));
+        state.history = JSON.parse(JSON.stringify(INITIAL_HISTORY));
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            models: state.models,
+            stock: state.stock,
+            history: state.history
+          }));
+        } catch (e) {}
+      }
+
+      function sanitizeMac(str) {
+        return String(str ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const cls = type === 'error' ? 'toast-error' : type === 'info' ? 'toast-info' : 'toast-success';
+        toast.className = `toast ${cls}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          setTimeout(() => toast.remove(), 300);
+        }, 2800);
+      }
+
+      function downloadFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        document.querySelectorAll('[role="tab"]').forEach((btn) => {
+          btn.setAttribute('aria-selected', btn.dataset.tab === tabName ? 'true' : 'false');
+        });
+        ['replace', 'history', 'stock'].forEach((id) => {
+          document.getElementById(`panel-${id}`).classList.toggle('hidden', id !== tabName);
+        });
+      }
+
+      function renderKPIs() {
+        document.getElementById('kpi-stock-count').textContent = `${state.stock.length} 台`;
+      }
+
+      function renderModelsChipList() {
+        const q = (document.getElementById('import-models-search')?.value || '').trim().toLowerCase();
+        const filtered = state.models.filter((m) => !q || m.toLowerCase().includes(q));
+        document.getElementById('models-count-badge').textContent = state.models.length;
+        document.getElementById('models-chip-list').innerHTML = filtered.length
+          ? filtered.map((m) => `
+              <span class="chip">
+                <span>${escapeHtml(m)}</span>
+                <button type="button" data-action="remove-model" data-model="${escapeHtml(m)}" title="移除型號">&times;</button>
+              </span>
+            `).join('')
+          : '<span class="muted-sm">找不到符合的型號</span>';
+      }
+
+      function populateModelDropdowns() {
+        const dl = document.getElementById('models-datalist');
+        dl.innerHTML = state.models.map((m) => `<option value="${escapeHtml(m)}"></option>`).join('');
+        renderModelsChipList();
+      }
+
+      function populateStockPicker() {
+        const sel = document.getElementById('rep-stock-pick');
+        const filterEl = document.getElementById('rep-stock-filter');
+        const q = filterEl ? filterEl.value.trim().toLowerCase() : '';
+        const prevVal = sel.value;
+
+        const list = state.stock.filter((s) => {
+          if (!q) return true;
+          return s.model.toLowerCase().includes(q) || s.mac.toLowerCase().includes(q);
+        });
+
+        const placeholder = state.stock.length === 0
+          ? '<option value="">-- 目前無個人領用料，請先新增 --</option>'
+          : list.length === 0
+            ? '<option value="">-- 查無符合的庫存機器 --</option>'
+            : `<option value="">-- 請從個人領用料選擇機器（符合 ${list.length} 台）--</option>`;
+
+        sel.innerHTML = placeholder +
+          list.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.model)} (${escapeHtml(s.mac)})</option>`).join('');
+
+        if (list.length === 1 && q) {
+          sel.value = list[0].id;
+        } else if (list.some((s) => s.id === prevVal)) {
+          sel.value = prevVal;
+        }
+      }
+
+      function renderStockModelSelect() {
+        const counts = {};
+        state.stock.forEach((s) => {
+          counts[s.model] = (counts[s.model] || 0) + 1;
+        });
+        const modelsInStock = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+        if (state.stockModelFilter !== 'ALL' && !counts[state.stockModelFilter]) {
+          state.stockModelFilter = 'ALL';
+        }
+
+        const sel = document.getElementById('stock-model-filter');
+        const opts = [`<option value="ALL">全部型號 (${state.stock.length} 台)</option>`]
+          .concat(modelsInStock.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)} (${counts[m]} 台)</option>`));
+        sel.innerHTML = opts.join('');
+        sel.value = state.stockModelFilter;
+      }
+
+      function renderStockTable() {
+        renderStockModelSelect();
+        const tbody = document.getElementById('stock-table-body');
+        const pagBar = document.getElementById('stock-pagination');
+
+        const filtered = state.stock.filter((item) => {
+          if (state.stockModelFilter !== 'ALL' && item.model !== state.stockModelFilter) return false;
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" class="empty-cell">目前沒有符合的個人領用料</td></tr>';
+          pagBar.classList.add('hidden');
+          return;
+        }
+
+        const totalPages = Math.max(1, Math.ceil(filtered.length / STOCK_PAGE_SIZE));
+        if (state.stockPage > totalPages) state.stockPage = totalPages;
+        if (state.stockPage < 1) state.stockPage = 1;
+
+        const startIdx = (state.stockPage - 1) * STOCK_PAGE_SIZE;
+        const pageItems = filtered.slice(startIdx, startIdx + STOCK_PAGE_SIZE);
+
+        tbody.innerHTML = pageItems.map((item) => `
+          <tr>
+            <td style="font-weight:600;">${escapeHtml(item.model)}</td>
+            <td class="mono mac-stock">${escapeHtml(item.mac)}</td>
+            <td class="muted-sm">${escapeHtml(item.note || '-')}</td>
+            <td class="text-right nowrap">
+              <button type="button" data-action="use-in-replace" data-id="${escapeHtml(item.id)}" class="btn btn-primary" style="margin-right:4px;">指派專線</button>
+              <button type="button" data-action="delete-stock" data-id="${escapeHtml(item.id)}" class="btn btn-danger-ghost">移除</button>
+            </td>
+          </tr>
+        `).join('');
+
+        if (filtered.length > STOCK_PAGE_SIZE) {
+          pagBar.classList.remove('hidden');
+          document.getElementById('stock-page-info').textContent = `第 ${state.stockPage} / ${totalPages} 頁（共 ${filtered.length} 台）`;
+          document.getElementById('btn-stock-prev').disabled = state.stockPage <= 1;
+          document.getElementById('btn-stock-next').disabled = state.stockPage >= totalPages;
+        } else {
+          pagBar.classList.add('hidden');
+        }
+      }
+
+      function getFilteredHistory() {
+        const start = document.getElementById('hist-start-date').value;
+        const end = document.getElementById('hist-end-date').value;
+        const kw = document.getElementById('hist-keyword').value.trim().toLowerCase();
+        const onlyReplaced = document.getElementById('hist-only-replaced').checked;
+
+        return state.history.filter((r) => {
+          if (start && r.date < start) return false;
+          if (end && r.date > end) return false;
+          if (onlyReplaced && !r.oldModel && !r.oldMac) return false;
+          if (kw) {
+            const hay = [r.lineId, r.newModel, r.newMac, r.oldModel, r.oldMac].join(' ').toLowerCase();
+            if (!hay.includes(kw)) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderHistoryTable() {
+        const filtered = getFilteredHistory();
+        document.getElementById('hist-result-count').textContent = `${filtered.length} 筆`;
+        const tbody = document.getElementById('history-table-body');
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" class="empty-cell">此條件下查無替換紀錄</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = filtered.map((r) => `
+          <tr>
+            <td class="muted-sm nowrap" style="color:#334155; font-weight:500;">${escapeHtml(r.date)}</td>
+            <td><span class="badge-line mono">${escapeHtml(r.lineId)}</span></td>
+            <td>
+              <div style="font-weight:500;">${escapeHtml(r.newModel)}</div>
+              <div class="mono mac-new">${escapeHtml(r.newMac)}</div>
+            </td>
+            <td>
+              ${r.oldModel || r.oldMac
+                ? `<div style="font-weight:500;">${escapeHtml(r.oldModel || '-')}</div>
+                   <div class="mono mac-old">${escapeHtml(r.oldMac || '-')}</div>`
+                : '<span class="muted-sm" style="color:#94a3b8;">新裝專線（無舊機）</span>'}
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      function renderAll() {
+        renderKPIs();
+        populateModelDropdowns();
+        renderStockTable();
+        populateStockPicker();
+        renderHistoryTable();
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('[role="tab"]').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // Export CSV for filtered history
+        document.getElementById('btn-export-csv').addEventListener('click', () => {
+          const rows = getFilteredHistory();
+          const header = ['日期', '專線編號', '裝上機器型號', '裝上機器MAC', '替換下機器型號', '替換下機器MAC'];
+          const lines = [header.join(',')].concat(
+            rows.map((r) => [r.date, r.lineId, r.newModel, r.newMac, r.oldModel || '', r.oldMac || '']
+              .map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
+          );
+          downloadFile(`替換紀錄_${TODAY}.csv`, '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+          showToast(`已匯出 ${rows.length} 筆 CSV 紀錄`);
+        });
+
+        // Batch Import Models Modal
+        function openImportModelsModal() {
+          document.getElementById('import-models-modal').classList.remove('hidden');
+        }
+        document.getElementById('btn-open-import-models').addEventListener('click', openImportModelsModal);
+        document.getElementById('btn-inline-import-models').addEventListener('click', openImportModelsModal);
+        document.getElementById('btn-close-import-models').addEventListener('click', () => {
+          document.getElementById('import-models-modal').classList.add('hidden');
+        });
+
+        document.getElementById('import-models-file').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const lines = String(ev.target.result || '')
+              .split(/\r?\n/)
+              .map((line) => line.split(',')[0].replace(/^"|"$/g, '').trim())
+              .filter(Boolean);
+            document.getElementById('import-models-text').value = lines.join('\n');
+            showToast(`已讀取檔案共 ${lines.length} 筆，請點擊「批次匯入型號」`, 'info');
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // GAS Connection Modal events
+        const GAS_SCRIPT_SNIPPET = `const SS = SpreadsheetApp.getActiveSpreadsheet();
+function doGet() {
+  const data = {
+    models: getSheetRows('機器型號').map(r => r.model).filter(Boolean),
+    stock: getSheetRows('個人領用料'),
+    history: getSheetRows('異動紀錄').reverse()
+  };
+  return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
+}
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const p = JSON.parse(e.postData.contents);
+    if (p.action === 'addStock') {
+      SS.getSheetByName('個人領用料').appendRow([p.id, p.model, p.mac, p.note || '']);
+    } else if (p.action === 'deleteStock') {
+      deleteRowByValue('個人領用料', 0, p.id);
+    } else if (p.action === 'addHistory') {
+      if (p.pickedStockId) deleteRowByValue('個人領用料', 0, p.pickedStockId);
+      if (p.returnItem) SS.getSheetByName('個人領用料').appendRow([p.returnItem.id, p.returnItem.model, p.returnItem.mac, p.returnItem.note]);
+      const h = p.historyItem;
+      SS.getSheetByName('異動紀錄').appendRow([h.id, h.date, h.lineId, h.newModel, h.newMac, h.oldModel || '', h.oldMac || '']);
+    } else if (p.action === 'importModels') {
+      const sheet = SS.getSheetByName('機器型號');
+      const existing = getSheetRows('機器型號').map(r => r.model);
+      p.models.forEach(m => { if (m && !existing.includes(m)) sheet.appendRow([m]); });
+    } else if (p.action === 'removeModel') {
+      deleteRowByValue('機器型號', 0, p.model);
+    }
+    return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+  } finally { lock.releaseLock(); }
+}
+function getSheetRows(name) {
+  const v = SS.getSheetByName(name).getDataRange().getValues();
+  if (v.length <= 1) return [];
+  const h = v[0];
+  return v.slice(1).map(r => { const o = {}; h.forEach((k, i) => o[k] = r[i] === undefined ? '' : String(r[i])); return o; });
+}
+function deleteRowByValue(name, col, val) {
+  const s = SS.getSheetByName(name), d = s.getDataRange().getValues();
+  for (let i = d.length - 1; i >= 1; i--) { if (String(d[i][col]) === String(val)) { s.deleteRow(i + 1); break; } }
+}`;
+
+        document.getElementById('btn-open-gas-modal').addEventListener('click', () => {
+          document.getElementById('gas-url-input').value = state.gasUrl;
+          document.getElementById('gas-modal').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-gas').addEventListener('click', () => {
+          document.getElementById('gas-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-disconnect-gas').addEventListener('click', () => {
+          setGasUrl('');
+          document.getElementById('gas-url-input').value = '';
+          document.getElementById('gas-modal').classList.add('hidden');
+          showToast('已切換回單機模式', 'info');
+        });
+        document.getElementById('btn-save-gas').addEventListener('click', async () => {
+          const url = document.getElementById('gas-url-input').value.trim();
+          if (!url.startsWith('https://script.google.com/')) {
+            showToast('請輸入有效的 Google Apps Script 網址', 'error');
+            return;
+          }
+          setGasUrl(url);
+          showToast('正在從試算表同步資料...', 'info');
+          const ok = await syncFromGas();
+          if (ok) {
+            document.getElementById('gas-modal').classList.add('hidden');
+            showToast('試算表連線成功，已同步最新資料');
+          }
+        });
+        document.getElementById('btn-copy-gas-code').addEventListener('click', async () => {
+          const wrap = document.getElementById('gas-code-wrap');
+          const preview = document.getElementById('gas-code-preview');
+          preview.value = GAS_SCRIPT_SNIPPET;
+          wrap.classList.remove('hidden');
+
+          let copied = false;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            try {
+              await navigator.clipboard.writeText(GAS_SCRIPT_SNIPPET);
+              copied = true;
+            } catch (err) {}
+          }
+          if (!copied) {
+            preview.focus();
+            preview.select();
+            preview.setSelectionRange(0, preview.value.length);
+            try {
+              copied = document.execCommand('copy');
+            } catch (err) {}
+          }
+          if (copied) {
+            showToast('已複製 Apps Script 程式碼');
+          } else {
+            showToast('已展開並全選程式碼，請按 Ctrl+C / 長按複製', 'info');
+          }
+        });
+
+        document.getElementById('btn-confirm-import-models').addEventListener('click', () => {
+          const raw = document.getElementById('import-models-text').value;
+          const items = raw.split(/[\r\n,，;]+/).map((x) => x.trim()).filter(Boolean);
+          if (items.length === 0) {
+            showToast('請輸入或讀取要匯入的機器型號', 'error');
+            return;
+          }
+          let added = 0;
+          items.forEach((m) => {
+            if (!state.models.includes(m)) {
+              state.models.push(m);
+              added++;
+            }
+          });
+          saveState();
+          renderAll();
+          postToGas({ action: 'importModels', models: items });
+          document.getElementById('import-models-text').value = '';
+          showToast(`批次匯入完成：新增 ${added} 種型號`);
+        });
+
+
+
+        document.getElementById('stock-model-filter').addEventListener('change', (e) => {
+          state.stockModelFilter = e.target.value;
+          state.stockPage = 1;
+          renderStockTable();
+        });
+
+        document.getElementById('import-models-search').addEventListener('input', renderModelsChipList);
+
+        document.getElementById('btn-stock-prev').addEventListener('click', () => {
+          if (state.stockPage > 1) {
+            state.stockPage--;
+            renderStockTable();
+          }
+        });
+
+        document.getElementById('btn-stock-next').addEventListener('click', () => {
+          state.stockPage++;
+          renderStockTable();
+        });
+
+        document.getElementById('rep-stock-filter').addEventListener('input', populateStockPicker);
+
+        document.getElementById('btn-scan-pick-stock').addEventListener('click', () => {
+          activeScanTargetId = '__PICK_STOCK__';
+          document.getElementById('qr-raw-input').value = '';
+          updateQrPreview();
+          document.getElementById('qr-modal').classList.remove('hidden');
+          startQrCamera();
+        });
+
+        // Enforce uppercase alphanumeric only on MAC inputs
+        ['rep-line-id', 'new-stock-mac', 'rep-old-mac'].forEach((id) => {
+          document.getElementById(id).addEventListener('input', (e) => {
+            const clean = sanitizeMac(e.target.value);
+            if (e.target.value !== clean) e.target.value = clean;
+          });
+        });
+
+        // 2D Barcode Scanner Modal logic
+        let activeScanTargetId = null;
+        let qrStream = null;
+        let qrScanTimer = null;
+
+        function stopQrCamera() {
+          if (qrScanTimer) {
+            clearInterval(qrScanTimer);
+            qrScanTimer = null;
+          }
+          if (qrStream) {
+            qrStream.getTracks().forEach((t) => t.stop());
+            qrStream = null;
+          }
+          document.getElementById('qr-video').classList.add('hidden');
+          document.getElementById('qr-placeholder').classList.remove('hidden');
+        }
+
+        function closeQrModal() {
+          stopQrCamera();
+          document.getElementById('qr-modal').classList.add('hidden');
+          activeScanTargetId = null;
+        }
+
+        function parseQrInput(raw) {
+          if (activeScanTargetId === 'hist-keyword') {
+            return String(raw ?? '').trim().replace(/:/g, '').toUpperCase();
+          }
+          return sanitizeMac(raw);
+        }
+
+        function updateQrPreview() {
+          const clean = parseQrInput(document.getElementById('qr-raw-input').value);
+          document.getElementById('qr-parsed-preview').textContent = clean || '-';
+          return clean;
+        }
+
+        function handleScannedValue(clean) {
+          if (activeScanTargetId === '__PICK_STOCK__') {
+            const found = state.stock.find((s) => sanitizeMac(s.mac) === clean);
+            if (!found) {
+              showToast(`個人領用料中找不到 MAC：${clean}`, 'error');
+              return;
+            }
+            document.getElementById('rep-stock-filter').value = '';
+            populateStockPicker();
+            document.getElementById('rep-stock-pick').value = found.id;
+            closeQrModal();
+            showToast(`已自動選取：${found.model} (${found.mac})`);
+            return;
+          }
+          if (activeScanTargetId === 'hist-keyword') {
+            document.getElementById('hist-keyword').value = clean;
+            renderHistoryTable();
+            closeQrModal();
+            showToast(`已帶入查詢條件：${clean}`);
+            return;
+          }
+          if (activeScanTargetId) {
+            document.getElementById(activeScanTargetId).value = clean;
+            closeQrModal();
+            showToast(`二維條碼掃描成功：${clean}`);
+          }
+        }
+
+        function applyDetectedQr(rawValue) {
+          document.getElementById('qr-raw-input').value = rawValue;
+          const clean = updateQrPreview();
+          if (clean && activeScanTargetId) {
+            handleScannedValue(clean);
+          }
+        }
+
+        async function startQrCamera() {
+          stopQrCamera();
+          const statusText = document.getElementById('qr-status-text');
+          statusText.textContent = '正在啟動相機，或直接使用外接掃描槍掃碼...';
+
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            statusText.textContent = '此環境不支援相機存取，請直接使用外接掃描槍或模擬掃碼';
+            document.getElementById('qr-raw-input').focus();
+            return;
+          }
+
+          try {
+            qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+            const video = document.getElementById('qr-video');
+            video.srcObject = qrStream;
+            await video.play();
+            video.classList.remove('hidden');
+            document.getElementById('qr-placeholder').classList.add('hidden');
+
+            if ('BarcodeDetector' in window) {
+              const detector = new window.BarcodeDetector({ formats: ['qr_code', 'data_matrix', 'code_128'] });
+              qrScanTimer = setInterval(async () => {
+                try {
+                  const codes = await detector.detect(video);
+                  if (codes.length > 0 && codes[0].rawValue) {
+                    applyDetectedQr(codes[0].rawValue);
+                  }
+                } catch (e) {}
+              }, 300);
+            } else if (typeof window.jsQR === 'function') {
+              const canvas = document.createElement('canvas');
+              const ctx = canvas.getContext('2d', { willReadFrequently: true });
+              qrScanTimer = setInterval(() => {
+                if (video.readyState !== video.HAVE_ENOUGH_DATA) return;
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const code = window.jsQR(imgData.data, imgData.width, imgData.height);
+                if (code && code.data) applyDetectedQr(code.data);
+              }, 250);
+            } else {
+              showToast('相機已開啟（若無法自動辨識請改用掃描槍輸入）', 'info');
+            }
+          } catch (err) {
+            statusText.textContent = '無法取得相機權限，請直接使用外接掃描槍或模擬掃碼';
+            document.getElementById('qr-raw-input').focus();
+          }
+        }
+
+        document.querySelectorAll('[data-scan-target]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeScanTargetId = btn.dataset.scanTarget;
+            document.getElementById('qr-raw-input').value = '';
+            updateQrPreview();
+            document.getElementById('qr-modal').classList.remove('hidden');
+            startQrCamera();
+          });
+        });
+
+        document.getElementById('btn-close-qr').addEventListener('click', closeQrModal);
+        document.getElementById('qr-raw-input').addEventListener('input', updateQrPreview);
+        document.getElementById('btn-start-camera').addEventListener('click', startQrCamera);
+
+        document.getElementById('btn-sim-qr').addEventListener('click', () => {
+          let mac = '';
+          if (activeScanTargetId === '__PICK_STOCK__' && state.stock.length > 0) {
+            const pick = state.stock[Math.floor(Math.random() * state.stock.length)];
+            mac = sanitizeMac(pick.mac);
+          } else {
+            const chars = '0123456789ABCDEF';
+            for (let i = 0; i < 12; i++) {
+              mac += chars[Math.floor(Math.random() * chars.length)];
+            }
+          }
+          document.getElementById('qr-raw-input').value = mac;
+          updateQrPreview();
+        });
+
+        document.getElementById('btn-confirm-qr').addEventListener('click', () => {
+          const clean = updateQrPreview();
+          if (!clean) {
+            showToast('請先掃描或模擬二維條碼', 'error');
+            return;
+          }
+          handleScannedValue(clean);
+        });
+
+        // Add new stock item
+        document.getElementById('add-stock-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const model = document.getElementById('new-stock-model').value.trim();
+          const mac = sanitizeMac(document.getElementById('new-stock-mac').value);
+          const note = document.getElementById('new-stock-note').value.trim();
+
+          if (!state.models.includes(model)) {
+            showToast('請從選單中選擇已建檔的機器型號（新型號請先點批次匯入）', 'error');
+            return;
+          }
+
+          if (!mac || !/^[A-Z0-9]+$/.test(mac)) {
+            showToast('MAC 僅能包含大寫英文與數字，不可有符號', 'error');
+            return;
+          }
+
+          if (state.stock.some((s) => sanitizeMac(s.mac) === mac)) {
+            showToast(`MAC ${mac} 已在領用料清單中`, 'error');
+            return;
+          }
+
+          const newStockItem = {
+            id: `M${Date.now().toString().slice(-5)}`,
+            model,
+            mac,
+            note: note || '入庫備品'
+          };
+          state.stock.unshift(newStockItem);
+
+          saveState();
+          renderAll();
+          postToGas({ action: 'addStock', ...newStockItem });
+          e.target.reset();
+          showToast(`已加入個人領用料：${model} (${mac})`);
+        });
+
+        // Submit replacement record
+        document.getElementById('replace-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const lineId = sanitizeMac(document.getElementById('rep-line-id').value);
+          if (!lineId || !/^[A-Z0-9]+$/.test(lineId)) {
+            showToast('專線編號僅能包含大寫英文與數字', 'error');
+            return;
+          }
+          const date = document.getElementById('rep-date').value || TODAY;
+          const pickedStockId = document.getElementById('rep-stock-pick').value;
+          const pickedItem = state.stock.find((s) => s.id === pickedStockId);
+          if (!pickedItem) {
+            showToast('請從個人領用料選擇要裝上的機器', 'error');
+            return;
+          }
+          const newModel = pickedItem.model;
+          const newMac = pickedItem.mac;
+          const oldModel = document.getElementById('rep-old-model').value.trim();
+          const oldMac = sanitizeMac(document.getElementById('rep-old-mac').value);
+          if (oldModel && !state.models.includes(oldModel)) {
+            showToast('替換下來的機器型號不在清單中，請從選單選取或先匯入型號', 'error');
+            return;
+          }
+          const returnOld = document.getElementById('rep-return-to-stock').checked;
+
+          state.stock = state.stock.filter((s) => s.id !== pickedStockId);
+
+          let returnItem = null;
+          if (returnOld && oldModel && oldMac) {
+            if (!state.stock.some((s) => sanitizeMac(s.mac) === oldMac)) {
+              returnItem = {
+                id: `M${Date.now().toString().slice(-5)}`,
+                model: oldModel,
+                mac: oldMac,
+                note: `從 ${lineId} 替換退回`
+              };
+              state.stock.unshift(returnItem);
+            }
+          }
+
+          const historyItem = {
+            id: `R${Date.now().toString().slice(-5)}`,
+            date,
+            lineId,
+            newModel,
+            newMac,
+            oldModel,
+            oldMac
+          };
+          state.history.unshift(historyItem);
+
+          saveState();
+          renderAll();
+          postToGas({ action: 'addHistory', pickedStockId, returnItem, historyItem });
+          e.target.reset();
+          document.getElementById('rep-date').value = TODAY;
+          showToast(`已登記專線 ${lineId} 異動紀錄`);
+        });
+
+        // History filters
+        ['hist-start-date', 'hist-end-date', 'hist-keyword', 'hist-only-replaced'].forEach((id) => {
+          document.getElementById(id).addEventListener('input', renderHistoryTable);
+          document.getElementById(id).addEventListener('change', renderHistoryTable);
+        });
+
+        document.querySelectorAll('[data-date-preset]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const preset = btn.dataset.datePreset;
+            const startEl = document.getElementById('hist-start-date');
+            const endEl = document.getElementById('hist-end-date');
+            if (preset === 'today') {
+              startEl.value = TODAY;
+              endEl.value = TODAY;
+            } else if (preset === '7days') {
+              startEl.value = '2026-11-26';
+              endEl.value = TODAY;
+            } else {
+              startEl.value = '';
+              endEl.value = '';
+            }
+            renderHistoryTable();
+          });
+        });
+
+        // Table & chip action delegation
+        document.body.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-action]');
+          if (!btn) return;
+          const action = btn.dataset.action;
+          const id = btn.dataset.id;
+
+          if (action === 'use-in-replace') {
+            const item = state.stock.find((s) => s.id === id);
+            if (!item) return;
+            switchTab('replace');
+            document.getElementById('rep-stock-pick').value = item.id;
+            document.getElementById('rep-line-id').focus();
+          } else if (action === 'delete-stock') {
+            state.stock = state.stock.filter((s) => s.id !== id);
+            saveState();
+            renderAll();
+            postToGas({ action: 'deleteStock', id });
+            showToast('已從清單移除', 'info');
+          } else if (action === 'remove-model') {
+            const targetModel = btn.dataset.model;
+            state.models = state.models.filter((m) => m !== targetModel);
+            saveState();
+            renderAll();
+            postToGas({ action: 'removeModel', model: targetModel });
+            showToast(`已從選單移除型號：${targetModel}`, 'info');
+          }
+        });
+      }
+
+      document.getElementById('rep-date').value = TODAY;
+      state.gasUrl = getGasUrl();
+      updateGasBadge();
+      loadState();
+      bindEvents();
+      renderAll();
+      if (state.gasUrl) {
+        syncFromGas();
+      }
+    })();
+  </script>
+</body>
+</html>
