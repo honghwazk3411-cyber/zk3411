@@ -415,7 +415,7 @@
           <div class="brand-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 18h.01M10 18h.01M15 10v4M17.84 7.17a4 4 0 0 0-5.66 0M20.66 4.34a8 8 0 0 0-11.31 0"/></svg>
           </div>
-          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v2.8</span></h1>
+          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v2.9</span></h1>
         </div>
         <div class="header-actions">
           <button id="btn-open-gas-modal" type="button" class="btn btn-slate">
@@ -472,8 +472,23 @@
                 <span class="box-title-emerald">1. 裝上線的機器（從個人領用料選擇）</span>
                 <span class="box-hint-emerald">送出後將自動從庫存扣除</span>
               </div>
-              <label for="rep-stock-pick" class="form-label">選擇個人領用料（型號 / MAC） *</label>
-              <select id="rep-stock-pick" required class="select"></select>
+              <div style="display:flex; gap:8px;">
+                <div style="width:96px; flex-shrink:0;">
+                  <label for="rep-stock-category" class="form-label">機型分類</label>
+                  <select id="rep-stock-category" class="select" style="padding:8px 6px;">
+                    <option value="ALL">全部</option>
+                    <option value="STB">STB</option>
+                    <option value="VTUR">VTUR</option>
+                    <option value="ONU">ONU</option>
+                    <option value="WLAP">WLAP</option>
+                    <option value="其他">其他</option>
+                  </select>
+                </div>
+                <div style="flex:1; min-width:0;">
+                  <label for="rep-stock-pick" class="form-label">選擇個人領用料（型號 / MAC） *</label>
+                  <select id="rep-stock-pick" required class="select"></select>
+                </div>
+              </div>
             </div>
 
             <div class="box-amber stack-md">
@@ -1335,16 +1350,25 @@
       }
 
       function populateStockPicker() {
+        const catEl = document.getElementById('rep-stock-category');
+        const selectedCat = catEl ? catEl.value : 'ALL';
         const sel = document.getElementById('rep-stock-pick');
         const prevVal = sel.value;
+
+        const list = selectedCat === 'ALL'
+          ? state.stock
+          : state.stock.filter((s) => getModelCategory(s.model) === selectedCat);
+
         const placeholder = state.stock.length === 0
           ? '<option value="">-- 目前無個人領用料，請先新增 --</option>'
-          : '<option value="">-- 請從個人領用料選擇機器 --</option>';
+          : list.length === 0
+            ? `<option value="">-- 此分類（${escapeHtml(selectedCat)}）目前無庫存 --</option>`
+            : `<option value="">-- 請從個人領用料選擇機器（${list.length} 台）--</option>`;
 
         sel.innerHTML = placeholder +
-          state.stock.map((s) => `<option value="${escapeHtml(s.id)}">[${escapeHtml(getModelCategory(s.model))}] ${escapeHtml(s.model)} (${escapeHtml(s.mac)})</option>`).join('');
+          list.map((s) => `<option value="${escapeHtml(s.id)}">${selectedCat === 'ALL' ? '[' + escapeHtml(getModelCategory(s.model)) + '] ' : ''}${escapeHtml(s.model)} (${escapeHtml(s.mac)})</option>`).join('');
 
-        if (state.stock.some((s) => s.id === prevVal)) {
+        if (list.some((s) => s.id === prevVal)) {
           sel.value = prevVal;
         }
       }
@@ -1690,6 +1714,8 @@ function deleteRowByValue(name, col, val) {
 
 
         document.getElementById('new-stock-category').addEventListener('change', populateModelDropdowns);
+
+        document.getElementById('rep-stock-category').addEventListener('change', populateStockPicker);
 
         document.getElementById('stock-cat-chips').addEventListener('click', (e) => {
           const btn = e.target.closest('[data-stock-cat]');
@@ -2207,6 +2233,7 @@ function deleteRowByValue(name, col, val) {
           postToGas({ action: 'addHistory', pickedStockId, returnItem, historyItem });
           e.target.reset();
           document.getElementById('rep-date').value = TODAY;
+          populateStockPicker();
           showToast(`已登記專線 ${lineId} 異動紀錄`);
         });
 
