@@ -701,7 +701,13 @@
         <div id="qr-placeholder" style="padding:16px 8px;">
           <p id="qr-status-text" style="font-size:12px; color:#cbd5e1; margin:0;">正在啟動相機，請將二維條碼對準框內...</p>
         </div>
-        <div id="qr-engine-info" style="font-size:11px; color:#94a3b8; margin-top:6px;">等待啟動...</div>
+        <div id="qr-cam-controls" class="hidden" style="display:flex; justify-content:center; gap:6px; margin-top:8px;">
+          <button type="button" data-zoom="1" class="btn btn-slate" style="padding:4px 10px;">1x</button>
+          <button type="button" data-zoom="2" class="btn btn-indigo" style="padding:4px 10px;">2x 放大</button>
+          <button type="button" data-zoom="3" class="btn btn-slate" style="padding:4px 10px;">3x 放大</button>
+          <button type="button" id="btn-qr-torch" class="btn btn-slate" style="padding:4px 10px;">手電筒</button>
+        </div>
+        <div id="qr-engine-info" style="font-size:11px; color:#94a3b8; margin-top:6px;">若太近糊掉，請拿遠 15–20 公分並點「2x 放大」或「拍照辨識」</div>
       </div>
 
       <div>
@@ -1361,6 +1367,7 @@ function deleteRowByValue(name, col, val) {
           }
           document.getElementById('qr-video').classList.add('hidden');
           document.getElementById('qr-guide-box').classList.add('hidden');
+          document.getElementById('qr-cam-controls').classList.add('hidden');
           document.getElementById('qr-placeholder').classList.remove('hidden');
         }
 
@@ -1479,11 +1486,41 @@ function deleteRowByValue(name, col, val) {
             });
 
             const track = qrStream.getVideoTracks()[0];
+            let torchOn = false;
             if (track && track.applyConstraints) {
               try {
-                await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+                const caps = track.getCapabilities ? track.getCapabilities() : {};
+                const adv = [{ focusMode: 'continuous' }];
+                if (caps.zoom && caps.zoom.max >= 2) {
+                  adv.push({ zoom: 2 });
+                }
+                await track.applyConstraints({ advanced: adv });
               } catch (e) {}
             }
+            document.getElementById('qr-cam-controls').classList.remove('hidden');
+            document.querySelectorAll('[data-zoom]').forEach((zb) => {
+              zb.onclick = async () => {
+                if (!track || !track.applyConstraints) return;
+                try {
+                  const caps = track.getCapabilities ? track.getCapabilities() : {};
+                  const reqZoom = Number(zb.dataset.zoom);
+                  const z = caps.zoom ? Math.min(caps.zoom.max, Math.max(caps.zoom.min, reqZoom)) : reqZoom;
+                  await track.applyConstraints({ advanced: [{ zoom: z }] });
+                  showToast(`已切換為 ${z}x 變焦（請保持 15–20 公分對焦）`, 'info');
+                } catch (e) {
+                  showToast('此裝置不支援網頁變焦，請改用「拍照辨識」', 'info');
+                }
+              };
+            });
+            document.getElementById('btn-qr-torch').onclick = async () => {
+              if (!track || !track.applyConstraints) return;
+              try {
+                torchOn = !torchOn;
+                await track.applyConstraints({ advanced: [{ torch: torchOn }] });
+              } catch (e) {
+                showToast('此裝置不支援網頁手電筒', 'info');
+              }
+            };
 
             const video = document.getElementById('qr-video');
             video.srcObject = qrStream;
