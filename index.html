@@ -632,7 +632,6 @@
                   <th>機器型號</th>
                   <th>機器 MAC</th>
                   <th>備註</th>
-                  <th class="text-right">操作</th>
                 </tr>
               </thead>
               <tbody id="stock-table-body"></tbody>
@@ -1045,7 +1044,7 @@
         });
 
         if (filtered.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="4" class="empty-cell">目前沒有符合的個人領用料</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="3" class="empty-cell">目前沒有符合的個人領用料</td></tr>';
           pagBar.classList.add('hidden');
           return;
         }
@@ -1059,13 +1058,9 @@
 
         tbody.innerHTML = pageItems.map((item) => `
           <tr>
-            <td style="font-weight:600;">${escapeHtml(item.model)}</td>
-            <td class="mono mac-stock">${escapeHtml(item.mac)}</td>
+            <td class="nowrap" style="font-weight:600;">${escapeHtml(item.model)}</td>
+            <td class="mono mac-stock nowrap">${escapeHtml(item.mac)}</td>
             <td class="muted-sm">${escapeHtml(item.note || '-')}</td>
-            <td class="text-right nowrap">
-              <button type="button" data-action="use-in-replace" data-id="${escapeHtml(item.id)}" class="btn btn-primary" style="margin-right:4px;">指派專線</button>
-              <button type="button" data-action="delete-stock" data-id="${escapeHtml(item.id)}" class="btn btn-danger-ghost">移除</button>
-            </td>
           </tr>
         `).join('');
 
@@ -1626,19 +1621,7 @@ function deleteRowByValue(name, col, val) {
           const action = btn.dataset.action;
           const id = btn.dataset.id;
 
-          if (action === 'use-in-replace') {
-            const item = state.stock.find((s) => s.id === id);
-            if (!item) return;
-            switchTab('replace');
-            document.getElementById('rep-stock-pick').value = item.id;
-            document.getElementById('rep-line-id').focus();
-          } else if (action === 'delete-stock') {
-            state.stock = state.stock.filter((s) => s.id !== id);
-            saveState();
-            renderAll();
-            postToGas({ action: 'deleteStock', id });
-            showToast('已從清單移除', 'info');
-          } else if (action === 'remove-model') {
+          if (action === 'remove-model') {
             const targetModel = btn.dataset.model;
             state.models = state.models.filter((m) => m !== targetModel);
             saveState();
