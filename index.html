@@ -415,7 +415,7 @@
           <div class="brand-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 18h.01M10 18h.01M15 10v4M17.84 7.17a4 4 0 0 0-5.66 0M20.66 4.34a8 8 0 0 0-11.31 0"/></svg>
           </div>
-          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v3.3</span></h1>
+          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v3.4</span></h1>
         </div>
         <div class="header-actions">
           <button id="btn-open-gas-modal" type="button" class="btn btn-slate">
@@ -485,7 +485,7 @@
                   </select>
                 </div>
                 <div style="flex:1; min-width:0;">
-                  <label for="rep-stock-pick" class="form-label">選擇領用料（MAC） *</label>
+                  <label for="rep-stock-pick" class="form-label">選擇領用料（機器/MAC） *</label>
                   <select id="rep-stock-pick" required class="select"></select>
                 </div>
               </div>
@@ -1407,7 +1407,7 @@
           ? '<option value="">-- 目前無個人領用料，請先新增 --</option>'
           : list.length === 0
             ? `<option value="">-- 此分類（${escapeHtml(selectedCat)}）目前無庫存 --</option>`
-            : `<option value="">-- 請從個人領用料選擇機器（${list.length} 台）--</option>`;
+            : `<option value="">請選擇機器/MAC（${list.length} 台）</option>`;
 
         sel.innerHTML = placeholder +
           list.map((s) => `<option value="${escapeHtml(s.id)}">${selectedCat === 'ALL' ? '[' + escapeHtml(getModelCategory(s.model)) + '] ' : ''}${escapeHtml(s.model)} (${escapeHtml(s.mac)})</option>`).join('');
