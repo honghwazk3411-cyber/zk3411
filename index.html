@@ -415,7 +415,7 @@
           <div class="brand-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 18h.01M10 18h.01M15 10v4M17.84 7.17a4 4 0 0 0-5.66 0M20.66 4.34a8 8 0 0 0-11.31 0"/></svg>
           </div>
-          <h1 class="brand-title">個人領用料</h1>
+          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v2.5</span></h1>
         </div>
         <div class="header-actions">
           <button id="btn-open-gas-modal" type="button" class="btn btn-slate">
@@ -489,11 +489,10 @@
                   <label for="rep-old-mac" class="form-label">替換下來的機器 MAC（僅大寫英數）</label>
                   <div class="input-group">
                     <input id="rep-old-mac" type="text" maxlength="17" placeholder="掃碼或輸入 001A2B3C4D5E" class="input mono uppercase" />
-                    <label class="btn btn-indigo nowrap" style="margin:0; cursor:pointer;" title="原廠相機拍照掃碼">
+                    <button type="button" data-scan-target="rep-old-mac" class="btn btn-indigo nowrap" title="二維條碼掃描輸入">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1"/></svg>
                   <span>掃碼</span>
-                  <input type="file" accept="image/*" capture="environment" class="hidden qr-direct-input" data-scan-target="rep-old-mac" />
-                </label>
+                </button>
                   </div>
                 </div>
               </div>
@@ -536,11 +535,10 @@
               <label for="hist-keyword" class="form-label">專線編號 / 型號 / MAC</label>
               <div class="input-group">
                 <input id="hist-keyword" type="text" placeholder="搜尋專線、型號或 MAC..." class="input" />
-                <label class="btn btn-indigo nowrap" style="margin:0; cursor:pointer;" title="原廠相機拍照掃碼">
+                <button type="button" data-scan-target="hist-keyword" class="btn btn-indigo nowrap" title="二維條碼掃描輸入">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1"/></svg>
                   <span>掃碼</span>
-                  <input type="file" accept="image/*" capture="environment" class="hidden qr-direct-input" data-scan-target="hist-keyword" />
-                </label>
+                </button>
               </div>
             </div>
             <div>
@@ -610,11 +608,10 @@
               <label for="new-stock-mac" class="form-label">機器 MAC（僅大寫英數，無符號）*</label>
               <div class="input-group">
                 <input id="new-stock-mac" type="text" required maxlength="17" placeholder="掃碼或輸入 AABBCC112233" class="input mono uppercase" />
-                <label class="btn btn-indigo nowrap" style="margin:0; cursor:pointer;" title="原廠相機拍照掃碼">
+                <button type="button" data-scan-target="new-stock-mac" class="btn btn-indigo nowrap" title="二維條碼掃描輸入">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1"/></svg>
                   <span>掃碼</span>
-                  <input type="file" accept="image/*" capture="environment" class="hidden qr-direct-input" data-scan-target="new-stock-mac" />
-                </label>
+                </button>
               </div>
             </div>
             <div>
@@ -718,9 +715,9 @@
         </button>
       </div>
 
-      <label class="btn btn-emerald btn-lg" style="margin:0; font-size:14px; padding:11px 14px; cursor:pointer;">
+      <label class="btn btn-emerald btn-lg" style="margin:0; font-size:14px; padding:11px 14px; cursor:pointer; position:relative; overflow:hidden;">
         <span>用手機原廠相機拍照掃碼（清晰近拍對焦）</span>
-        <input id="qr-photo-input" type="file" accept="image/*" capture="environment" class="hidden" />
+        <input id="qr-photo-input" type="file" accept="image/*" capture="environment" style="position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;" />
       </label>
 
       <div class="qr-stage" style="position:relative;">
@@ -822,11 +819,10 @@
             <label for="edit-hist-new-mac" class="form-label">裝上線機器 MAC *</label>
             <div class="input-group">
               <input id="edit-hist-new-mac" type="text" required maxlength="17" class="input mono uppercase" />
-              <label class="btn btn-indigo nowrap" style="margin:0; cursor:pointer;" title="原廠相機拍照掃碼">
+              <button type="button" data-scan-target="edit-hist-new-mac" class="btn btn-indigo nowrap" title="二維條碼掃描輸入">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1"/></svg>
                   <span>掃碼</span>
-                  <input type="file" accept="image/*" capture="environment" class="hidden qr-direct-input" data-scan-target="edit-hist-new-mac" />
-                </label>
+                </button>
             </div>
           </div>
         </div>
@@ -839,11 +835,10 @@
             <label for="edit-hist-old-mac" class="form-label">替換下來的機器 MAC</label>
             <div class="input-group">
               <input id="edit-hist-old-mac" type="text" maxlength="17" class="input mono uppercase" />
-              <label class="btn btn-indigo nowrap" style="margin:0; cursor:pointer;" title="原廠相機拍照掃碼">
+              <button type="button" data-scan-target="edit-hist-old-mac" class="btn btn-indigo nowrap" title="二維條碼掃描輸入">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1"/></svg>
                   <span>掃碼</span>
-                  <input type="file" accept="image/*" capture="environment" class="hidden qr-direct-input" data-scan-target="edit-hist-old-mac" />
-                </label>
+                </button>
             </div>
           </div>
         </div>
@@ -1818,8 +1813,16 @@ function deleteRowByValue(name, col, val) {
           }
         }
 
+        const CAM_PREF_KEY = 'smartpart_preferred_cam_id';
         let camDevices = [];
         let camIndex = 0;
+
+        function getSavedCamId() {
+          try { return localStorage.getItem(CAM_PREF_KEY) || ''; } catch (e) { return ''; }
+        }
+        function saveCamId(id) {
+          try { if (id) localStorage.setItem(CAM_PREF_KEY, id); } catch (e) {}
+        }
 
         async function startQrCamera(useNextCam = false) {
           stopQrCamera();
@@ -1829,27 +1832,52 @@ function deleteRowByValue(name, col, val) {
           engineInfo.textContent = '正在請求相機權限...';
 
           if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            statusText.textContent = '此環境不支援即時相機，請點「拍照辨識」或使用掃描槍';
+            statusText.textContent = '此環境不支援即時相機，請點「拍照掃碼」或使用掃描槍';
             engineInfo.textContent = '不支援 getUserMedia';
             document.getElementById('qr-raw-input').focus();
             return;
           }
 
           try {
-            if (useNextCam && camDevices.length > 1) {
-              camIndex = (camIndex + 1) % camDevices.length;
+            if (camDevices.length === 0 && navigator.mediaDevices.enumerateDevices) {
+              try {
+                const all = await navigator.mediaDevices.enumerateDevices();
+                const vids = all.filter((d) => d.kind === 'videoinput' && d.deviceId);
+                const backs = vids.filter((d) => /back|rear|environment/i.test(d.label));
+                camDevices = backs.length > 0 ? backs : vids;
+                const savedId = getSavedCamId();
+                const savedIdx = savedId ? camDevices.findIndex((d) => d.deviceId === savedId) : -1;
+                if (savedIdx >= 0) {
+                  camIndex = savedIdx;
+                } else {
+                  const macroIdx = camDevices.findIndex((d) => /macro|ultra|0\.5|0\.6/i.test(d.label));
+                  if (macroIdx >= 0) camIndex = macroIdx;
+                }
+              } catch (e) {}
             }
 
-            const videoConstraint = (camDevices.length > 0 && camDevices[camIndex])
-              ? { deviceId: { exact: camDevices[camIndex].deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
-              : { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } };
+            if (useNextCam && camDevices.length > 1) {
+              camIndex = (camIndex + 1) % camDevices.length;
+              saveCamId(camDevices[camIndex].deviceId);
+            }
 
-            qrStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
+            const targetId = (camDevices.length > 0 && camDevices[camIndex] && camDevices[camIndex].deviceId)
+              ? camDevices[camIndex].deviceId
+              : '';
+
+            try {
+              const vc = targetId
+                ? { deviceId: { exact: targetId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+                : { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } };
+              qrStream = await navigator.mediaDevices.getUserMedia({ video: vc, audio: false });
+            } catch (constraintErr) {
+              qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+            }
 
             if (navigator.mediaDevices.enumerateDevices) {
               try {
                 const all = await navigator.mediaDevices.enumerateDevices();
-                const vids = all.filter((d) => d.kind === 'videoinput');
+                const vids = all.filter((d) => d.kind === 'videoinput' && d.deviceId);
                 const backs = vids.filter((d) => /back|rear|environment/i.test(d.label));
                 camDevices = backs.length > 0 ? backs : vids;
               } catch (e) {}
@@ -1906,7 +1934,8 @@ function deleteRowByValue(name, col, val) {
             if (nativeDetector) engines.push('原生');
             if (window.ZXing) engines.push('ZXing');
             if (typeof window.jsQR === 'function') engines.push('jsQR');
-            engineInfo.textContent = `掃描中（${video.videoWidth || '?'}×${video.videoHeight || '?'}｜引擎：${engines.join('+') || '無'}）`;
+            const camTag = camDevices.length > 1 ? `鏡頭 ${camIndex + 1}/${camDevices.length}｜` : '';
+            engineInfo.textContent = `${camTag}${video.videoWidth || '?'}×${video.videoHeight || '?'}｜掃描中`;
 
             const canvas = document.createElement('canvas');
             const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -1996,13 +2025,13 @@ function deleteRowByValue(name, col, val) {
           e.target.value = '';
         });
 
-        document.querySelectorAll('.qr-direct-input').forEach((inp) => {
-          inp.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            activeScanTargetId = inp.dataset.scanTarget;
-            decodePhotoFile(file);
-            e.target.value = '';
+        document.querySelectorAll('[data-scan-target]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeScanTargetId = btn.dataset.scanTarget;
+            document.getElementById('qr-raw-input').value = '';
+            updateQrPreview();
+            document.getElementById('qr-modal').classList.remove('hidden');
+            startQrCamera();
           });
         });
 
