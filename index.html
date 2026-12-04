@@ -415,7 +415,7 @@
           <div class="brand-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 18h.01M10 18h.01M15 10v4M17.84 7.17a4 4 0 0 0-5.66 0M20.66 4.34a8 8 0 0 0-11.31 0"/></svg>
           </div>
-          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v3.1</span></h1>
+          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v3.3</span></h1>
         </div>
         <div class="header-actions">
           <button id="btn-open-gas-modal" type="button" class="btn btn-slate">
@@ -497,8 +497,8 @@
               </div>
               <div class="grid-2">
                 <div>
-                  <label for="rep-old-model" class="form-label">替換下來的機器型號（可輸入搜尋）</label>
-                  <input id="rep-old-model" type="text" list="models-datalist" placeholder="輸入搜尋或點選（無舊機留空）" class="input" autocomplete="off" />
+                  <label for="rep-old-model" class="form-label">替換下來的機器型號</label>
+                  <select id="rep-old-model" class="select"></select>
                 </div>
                 <div>
                   <label for="rep-old-mac" class="form-label">替換下來的機器 MAC（僅大寫英數）</label>
@@ -1188,24 +1188,37 @@
           const res = await fetch(state.gasUrl, { method: 'GET' });
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const data = await res.json();
+          const pickField = (obj, keys) => {
+            if (!obj || typeof obj !== 'object') return '';
+            const map = {};
+            Object.keys(obj).forEach((k) => { map[k.trim().toLowerCase()] = obj[k]; });
+            for (const k of keys) {
+              const v = map[k.toLowerCase()];
+              if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();
+            }
+            return '';
+          };
           if (Array.isArray(data.models) && data.models.length > 0) state.models = normalizeModels(data.models);
           if (Array.isArray(data.stock)) {
-            state.stock = data.stock.map((item, idx) => ({
-              id: item.id || item.mac || `S${idx}`,
-              model: item.model || '',
-              mac: sanitizeMac(item.mac || ''),
-              note: item.note || ''
-            }));
+            state.stock = data.stock.map((item, idx) => {
+              const mac = sanitizeMac(pickField(item, ['mac', '機器mac']));
+              return {
+                id: pickField(item, ['id']) || mac || `S${idx}`,
+                model: pickField(item, ['model', '機器型號', '型號']),
+                mac,
+                note: pickField(item, ['note', '備註'])
+              };
+            });
           }
           if (Array.isArray(data.history)) {
             state.history = data.history.map((r, idx) => ({
-              id: r.id || `R${idx}`,
-              date: normalizeDateStr(r.date),
-              lineId: sanitizeMac(r.lineId || ''),
-              newModel: r.newModel || '',
-              newMac: sanitizeMac(r.newMac || ''),
-              oldModel: r.oldModel || '',
-              oldMac: sanitizeMac(r.oldMac || '')
+              id: pickField(r, ['id']) || `R${idx}`,
+              date: normalizeDateStr(pickField(r, ['date', '日期'])),
+              lineId: sanitizeMac(pickField(r, ['lineId', 'line_id', '專線編號', '專線'])),
+              newModel: pickField(r, ['newModel', 'new_model', '裝上機器型號', '裝上線機器型號']),
+              newMac: sanitizeMac(pickField(r, ['newMac', 'new_mac', '裝上機器MAC', '裝上線機器MAC'])),
+              oldModel: pickField(r, ['oldModel', 'old_model', '替換下機器型號', '替換下來機器型號']),
+              oldMac: sanitizeMac(pickField(r, ['oldMac', 'old_mac', '替換下機器MAC', '替換下來機器MAC']))
             }));
           }
           saveState();
@@ -1347,6 +1360,37 @@
           }
         }
         renderModelsChipList();
+        syncOldModelSelectWithStock();
+      }
+
+      function getActiveReplaceCategory() {
+        const pickVal = document.getElementById('rep-stock-pick')?.value;
+        if (pickVal) {
+          const picked = state.stock.find((s) => s.id === pickVal);
+          if (picked) return getModelCategory(picked.model);
+        }
+        return document.getElementById('rep-stock-category')?.value || 'ALL';
+      }
+
+      function syncOldModelSelectWithStock() {
+        const sel = document.getElementById('rep-old-model');
+        if (!sel) return;
+        const cat = getActiveReplaceCategory();
+        const prev = sel.value;
+        const list = cat === 'ALL'
+          ? state.models
+          : state.models.filter((m) => m.category === cat);
+
+        const placeholder = cat === 'ALL'
+          ? '<option value="">-- 無 / 未替換舊機 --</option>'
+          : `<option value="">-- 無 / 未替換舊機（已篩選 ${escapeHtml(cat)}）--</option>`;
+
+        sel.innerHTML = placeholder +
+          list.map((m) => `<option value="${escapeHtml(m.name)}">${cat === 'ALL' ? '[' + escapeHtml(m.category) + '] ' : ''}${escapeHtml(m.name)}</option>`).join('');
+
+        if (list.some((m) => m.name === prev)) {
+          sel.value = prev;
+        }
       }
 
       function populateStockPicker() {
@@ -1606,7 +1650,7 @@ function getSheetRows(name) {
   const h = v[0], tz = Session.getScriptTimeZone();
   return v.slice(1).map(r => {
     const o = {};
-    h.forEach((k, i) => {
+    h.forEach((rawK, i) => { const k = String(rawK).trim();
       if (r[i] instanceof Date) o[k] = Utilities.formatDate(r[i], tz, 'yyyy-MM-dd');
       else o[k] = r[i] === undefined ? '' : String(r[i]);
     });
@@ -1715,7 +1759,11 @@ function deleteRowByValue(name, col, val) {
 
         document.getElementById('new-stock-category').addEventListener('change', populateModelDropdowns);
 
-        document.getElementById('rep-stock-category').addEventListener('change', populateStockPicker);
+        document.getElementById('rep-stock-category').addEventListener('change', () => {
+          populateStockPicker();
+          syncOldModelSelectWithStock();
+        });
+        document.getElementById('rep-stock-pick').addEventListener('change', syncOldModelSelectWithStock);
 
         document.getElementById('stock-cat-chips').addEventListener('click', (e) => {
           const btn = e.target.closest('[data-stock-cat]');
@@ -2234,6 +2282,7 @@ function deleteRowByValue(name, col, val) {
           e.target.reset();
           document.getElementById('rep-date').value = TODAY;
           populateStockPicker();
+          syncOldModelSelectWithStock();
           showToast(`已登記專線 ${lineId} 異動紀錄`);
         });
 
