@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>個人領用料</title>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -694,10 +695,11 @@
         </button>
       </div>
 
-      <div class="qr-stage">
-        <video id="qr-video" class="hidden qr-video" playsinline muted></video>
+      <div class="qr-stage" style="position:relative;">
+        <video id="qr-video" class="hidden qr-video" autoplay playsinline muted></video>
+        <div id="qr-guide-box" class="hidden" style="position:absolute; inset:16px 40px; border:2px dashed rgba(129,140,248,0.85); border-radius:10px; pointer-events:none;"></div>
         <div id="qr-placeholder" style="padding:16px 8px;">
-          <p id="qr-status-text" style="font-size:12px; color:#cbd5e1; margin:0;">正在啟動相機，或直接使用外接掃描槍掃碼...</p>
+          <p id="qr-status-text" style="font-size:12px; color:#cbd5e1; margin:0;">正在啟動相機，請將二維條碼對準框內...</p>
         </div>
       </div>
 
@@ -707,9 +709,13 @@
         <div class="muted-sm" style="margin-top:6px;">轉換結果：<strong id="qr-parsed-preview" class="mono" style="color:#4338ca;">-</strong></div>
       </div>
 
-      <div class="grid-2" style="gap:8px;">
+      <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px;">
         <button type="button" id="btn-start-camera" class="btn btn-slate" style="padding:8px;">重啟相機</button>
-        <button type="button" id="btn-sim-qr" class="btn btn-indigo" style="padding:8px;">模擬掃到條碼</button>
+        <label class="btn btn-emerald" style="padding:8px; margin:0;">
+          <span>拍照辨識</span>
+          <input id="qr-photo-input" type="file" accept="image/*" capture="environment" class="hidden" />
+        </label>
+        <button type="button" id="btn-sim-qr" class="btn btn-indigo" style="padding:8px;">模擬掃碼</button>
       </div>
 
       <button type="button" id="btn-confirm-qr" class="btn btn-primary btn-lg" style="padding:10px;">確認帶入 MAC</button>
@@ -1337,16 +1343,23 @@ function deleteRowByValue(name, col, val) {
         let qrStream = null;
         let qrScanTimer = null;
 
+        let zxingReader = null;
+
         function stopQrCamera() {
           if (qrScanTimer) {
             clearInterval(qrScanTimer);
             qrScanTimer = null;
+          }
+          if (zxingReader) {
+            try { zxingReader.reset(); } catch (e) {}
+            zxingReader = null;
           }
           if (qrStream) {
             qrStream.getTracks().forEach((t) => t.stop());
             qrStream = null;
           }
           document.getElementById('qr-video').classList.add('hidden');
+          document.getElementById('qr-guide-box').classList.add('hidden');
           document.getElementById('qr-placeholder').classList.remove('hidden');
         }
 
@@ -1408,52 +1421,131 @@ function deleteRowByValue(name, col, val) {
         async function startQrCamera() {
           stopQrCamera();
           const statusText = document.getElementById('qr-status-text');
-          statusText.textContent = '正在啟動相機，或直接使用外接掃描槍掃碼...';
+          statusText.textContent = '正在啟動相機，請將條碼對準框內...';
 
           if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            statusText.textContent = '此環境不支援相機存取，請直接使用外接掃描槍或模擬掃碼';
+            statusText.textContent = '此環境不支援即時相機，請點「拍照辨識」或使用掃描槍';
             document.getElementById('qr-raw-input').focus();
             return;
           }
 
           try {
-            qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+            qrStream = await navigator.mediaDevices.getUserMedia({
+              video: {
+                facingMode: { ideal: 'environment' },
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+              },
+              audio: false
+            });
+
+            const track = qrStream.getVideoTracks()[0];
+            if (track && track.applyConstraints) {
+              try {
+                await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+              } catch (e) {}
+            }
+
             const video = document.getElementById('qr-video');
             video.srcObject = qrStream;
             await video.play();
             video.classList.remove('hidden');
+            document.getElementById('qr-guide-box').classList.remove('hidden');
             document.getElementById('qr-placeholder').classList.add('hidden');
 
             if ('BarcodeDetector' in window) {
-              const detector = new window.BarcodeDetector({ formats: ['qr_code', 'data_matrix', 'code_128'] });
+              const detector = new window.BarcodeDetector({
+                formats: ['qr_code', 'data_matrix', 'aztec', 'pdf417', 'code_128', 'code_39']
+              });
               qrScanTimer = setInterval(async () => {
+                if (video.readyState < 2) return;
                 try {
                   const codes = await detector.detect(video);
                   if (codes.length > 0 && codes[0].rawValue) {
                     applyDetectedQr(codes[0].rawValue);
                   }
                 } catch (e) {}
-              }, 300);
+              }, 220);
+            } else if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+              zxingReader = new window.ZXing.BrowserMultiFormatReader();
+              zxingReader.decodeFromVideoElement(video, (result) => {
+                if (result && result.getText) {
+                  applyDetectedQr(result.getText());
+                }
+              });
             } else if (typeof window.jsQR === 'function') {
               const canvas = document.createElement('canvas');
               const ctx = canvas.getContext('2d', { willReadFrequently: true });
               qrScanTimer = setInterval(() => {
-                if (video.readyState !== video.HAVE_ENOUGH_DATA) return;
+                if (video.readyState < 2 || !video.videoWidth) return;
                 canvas.width = video.videoWidth;
                 canvas.height = video.videoHeight;
                 ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
                 const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-                const code = window.jsQR(imgData.data, imgData.width, imgData.height);
+                const code = window.jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'attemptBoth' });
                 if (code && code.data) applyDetectedQr(code.data);
-              }, 250);
+              }, 220);
             } else {
-              showToast('相機已開啟（若無法自動辨識請改用掃描槍輸入）', 'info');
+              showToast('相機已開啟，若無法自動辨識請點「拍照辨識」', 'info');
             }
           } catch (err) {
-            statusText.textContent = '無法取得相機權限，請直接使用外接掃描槍或模擬掃碼';
+            statusText.textContent = '無法開啟即時相機，請點「拍照辨識」或使用掃描槍';
             document.getElementById('qr-raw-input').focus();
           }
         }
+
+        // Photo fallback decode (uses native phone camera autofocus)
+        document.getElementById('qr-photo-input').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const imgUrl = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = async () => {
+            try {
+              if ('BarcodeDetector' in window) {
+                const detector = new window.BarcodeDetector({
+                  formats: ['qr_code', 'data_matrix', 'aztec', 'pdf417', 'code_128', 'code_39']
+                });
+                const codes = await detector.detect(img);
+                if (codes.length > 0 && codes[0].rawValue) {
+                  applyDetectedQr(codes[0].rawValue);
+                  URL.revokeObjectURL(imgUrl);
+                  return;
+                }
+              }
+              if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+                const reader = new window.ZXing.BrowserMultiFormatReader();
+                const res = await reader.decodeFromImageElement(img);
+                if (res && res.getText) {
+                  applyDetectedQr(res.getText());
+                  URL.revokeObjectURL(imgUrl);
+                  return;
+                }
+              }
+              if (typeof window.jsQR === 'function') {
+                const canvas = document.createElement('canvas');
+                const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
+                canvas.width = Math.round(img.width * scale);
+                canvas.height = Math.round(img.height * scale);
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const code = window.jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'attemptBoth' });
+                if (code && code.data) {
+                  applyDetectedQr(code.data);
+                  URL.revokeObjectURL(imgUrl);
+                  return;
+                }
+              }
+              showToast('照片中找不到條碼，請靠近拍清楚後再試', 'error');
+            } catch (err) {
+              showToast('照片辨識失敗，請靠近條碼重拍', 'error');
+            }
+            URL.revokeObjectURL(imgUrl);
+          };
+          img.src = imgUrl;
+          e.target.value = '';
+        });
 
         document.querySelectorAll('[data-scan-target]').forEach((btn) => {
           btn.addEventListener('click', () => {
