@@ -415,7 +415,7 @@
           <div class="brand-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 18h.01M10 18h.01M15 10v4M17.84 7.17a4 4 0 0 0-5.66 0M20.66 4.34a8 8 0 0 0-11.31 0"/></svg>
           </div>
-          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v3.4</span></h1>
+          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v3.5</span></h1>
         </div>
         <div class="header-actions">
           <button id="btn-open-gas-modal" type="button" class="btn btn-slate">
@@ -1157,6 +1157,17 @@
         return state.models.some((m) => m.name === modelName);
       }
 
+      function sortStockList(list) {
+        return list.sort((a, b) => {
+          const ca = CATEGORIES.indexOf(getModelCategory(a.model));
+          const cb = CATEGORIES.indexOf(getModelCategory(b.model));
+          if (ca !== cb) return ca - cb;
+          const mCmp = String(a.model || '').localeCompare(String(b.model || ''), 'en', { numeric: true, sensitivity: 'base' });
+          if (mCmp !== 0) return mCmp;
+          return String(a.mac || '').localeCompare(String(b.mac || ''), 'en', { numeric: true, sensitivity: 'base' });
+        });
+      }
+
       function getGasUrl() {
         try { return localStorage.getItem(GAS_URL_KEY) || ''; } catch (e) { return ''; }
       }
@@ -1394,6 +1405,7 @@
       }
 
       function populateStockPicker() {
+        sortStockList(state.stock);
         const catEl = document.getElementById('rep-stock-category');
         const selectedCat = catEl ? catEl.value : 'ALL';
         const sel = document.getElementById('rep-stock-pick');
@@ -1451,6 +1463,7 @@
       }
 
       function renderStockTable() {
+        sortStockList(state.stock);
         renderStockCatChips();
         renderStockModelSelect();
         const tbody = document.getElementById('stock-table-body');
