@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>個人領用料</title>
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="個人領用料" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href='data:application/manifest+json,{"name":"個人領用料","short_name":"個人領用料","start_url":".","display":"standalone","background_color":"#f8fafc","theme_color":"#0f172a"}' />
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
   <style>
@@ -415,18 +420,17 @@
           <div class="brand-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 18h.01M10 18h.01M15 10v4M17.84 7.17a4 4 0 0 0-5.66 0M20.66 4.34a8 8 0 0 0-11.31 0"/></svg>
           </div>
-          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v3.5</span></h1>
+          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v3.8</span></h1>
         </div>
         <div class="header-actions">
           <button id="btn-open-gas-modal" type="button" class="btn btn-slate">
             <span id="gas-status-dot" style="width:8px; height:8px; border-radius:9999px; background:#94a3b8; display:inline-block;"></span>
             <span id="gas-status-label">單機模式</span>
           </button>
-          <button id="btn-open-import-models" type="button" class="btn btn-indigo">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6M9 15l3-3 3 3"/></svg>
-            <span>型號批次匯入</span>
-          </button>
-
+          <div class="btn btn-slate" style="cursor:default; background:#f8fafc; border-color:#e2e8f0;" title="目前個人領用料數量">
+            <span>個人領用料</span>
+            <strong id="kpi-stock-count" style="color:#0f172a;">0 台</strong>
+          </div>
         </div>
       </div>
 
@@ -589,10 +593,6 @@
 
       <!-- TAB 3: 個人領用料 -->
       <section id="panel-stock" class="hidden stack-lg">
-        <div class="card card-tight kpi-row">
-          <span class="muted-sm" style="font-size:14px; font-weight:600; color:#475569;">個人領用料數量</span>
-          <span id="kpi-stock-count" class="kpi-val">0 台</span>
-        </div>
 
         <div class="card">
           <div class="card-header-row">
@@ -1587,7 +1587,6 @@
         function openImportModelsModal() {
           document.getElementById('import-models-modal').classList.remove('hidden');
         }
-        document.getElementById('btn-open-import-models').addEventListener('click', openImportModelsModal);
         document.getElementById('btn-inline-import-models').addEventListener('click', openImportModelsModal);
         document.getElementById('btn-close-import-models').addEventListener('click', () => {
           document.getElementById('import-models-modal').classList.add('hidden');
