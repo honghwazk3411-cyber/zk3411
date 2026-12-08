@@ -421,7 +421,7 @@
           <div class="brand-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 18h.01M10 18h.01M15 10v4M17.84 7.17a4 4 0 0 0-5.66 0M20.66 4.34a8 8 0 0 0-11.31 0"/></svg>
           </div>
-          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v4.4</span></h1>
+          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v4.5</span></h1>
         </div>
         <div class="header-actions">
           <button id="btn-open-gas-modal" type="button" class="btn btn-slate">
@@ -1480,16 +1480,13 @@
         const startIdx = (state.stockPage - 1) * STOCK_PAGE_SIZE;
         const pageItems = filtered.slice(startIdx, startIdx + STOCK_PAGE_SIZE);
 
-        tbody.innerHTML = pageItems.map((item) => {
-          const cat = getModelCategory(item.model);
-          return `
+        tbody.innerHTML = pageItems.map((item) => `
           <tr>
-            <td class="nowrap" style="font-weight:600;"><span style="display:inline-block; padding:1px 6px; border-radius:4px; background:#eef2ff; color:#4338ca; font-size:11px; margin-right:6px;">${escapeHtml(cat)}</span>${escapeHtml(item.model)}</td>
+            <td class="nowrap" style="font-weight:600;">${escapeHtml(item.model)}</td>
             <td class="mono mac-stock nowrap">${escapeHtml(item.mac)}</td>
-            <td class="muted-sm">${escapeHtml(item.note || '-')}</td>
+            <td class="muted-sm nowrap">${escapeHtml(item.note || '-')}</td>
           </tr>
-        `;
-        }).join('');
+        `).join('');
 
         if (filtered.length > STOCK_PAGE_SIZE) {
           pagBar.classList.remove('hidden');
