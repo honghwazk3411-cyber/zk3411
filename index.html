@@ -117,6 +117,20 @@
       background: #e2e8f0;
       color: #0f172a;
     }
+    .header-stock-btn {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #e2e8f0;
+    }
+    .header-stock-btn:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .header-stock-btn[aria-selected="true"] {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
 
     /* Main & Cards */
     .main { flex: 1; padding: 24px 0 40px; }
@@ -421,7 +435,7 @@
           <div class="brand-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 18h.01M10 18h.01M15 10v4M17.84 7.17a4 4 0 0 0-5.66 0M20.66 4.34a8 8 0 0 0-11.31 0"/></svg>
           </div>
-          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v4.9</span></h1>
+          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v5.4</span></h1>
         </div>
         <div class="header-actions">
           <button id="btn-open-gas-modal" type="button" class="btn btn-slate">
@@ -432,6 +446,10 @@
             <span>個人領用料</span>
             <strong id="kpi-stock-count" style="color:#0f172a;">0 台</strong>
           </div>
+          <button type="button" role="tab" data-tab="stock" aria-selected="false" class="btn header-stock-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+            <span>庫存</span>
+          </button>
         </div>
       </div>
 
@@ -445,10 +463,11 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><circle cx="11" cy="15" r="2"/><path d="m12.5 16.5 1.5 1.5"/></svg>
           <span>替換查詢</span>
         </button>
-        <button type="button" role="tab" data-tab="stock" aria-selected="false" class="tab-btn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
-          <span>庫存</span>
+        <button type="button" role="tab" data-tab="returns" aria-selected="false" class="tab-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+          <span>待退料 <span id="tab-returns-badge" style="font-size:11px; opacity:0.85;">(0)</span></span>
         </button>
+
       </nav>
     </div>
   </header>
@@ -583,7 +602,6 @@
                   <th>專線編號</th>
                   <th>裝上線機器（型號 / MAC）</th>
                   <th>替換下來機器（型號 / MAC）</th>
-                  <th class="text-right">操作</th>
                 </tr>
               </thead>
               <tbody id="history-table-body"></tbody>
@@ -666,6 +684,33 @@
             <button type="button" id="btn-stock-prev" class="btn btn-slate">上一頁</button>
             <span id="stock-page-info">第 1 / 1 頁</span>
             <button type="button" id="btn-stock-next" class="btn btn-slate">下一頁</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: 待退料 -->
+      <section id="panel-returns" class="hidden stack-lg">
+        <div class="card table-card">
+          <div class="table-top">
+            <div>
+              <h2 class="section-title" style="margin:0;">待退料清單（<span id="returns-count-label">0</span> 台）</h2>
+              <p class="muted-sm" style="margin:2px 0 0;">異動換下的舊機（未收回領用料）或從庫存移除的機器會自動集中於此</p>
+            </div>
+            <button type="button" id="btn-export-returns-csv" class="btn btn-emerald">匯出 CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>日期</th>
+                  <th>來源 / 備註</th>
+                  <th>機器型號</th>
+                  <th>機器 MAC</th>
+                  <th class="text-right">操作</th>
+                </tr>
+              </thead>
+              <tbody id="returns-table-body"></tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -785,7 +830,7 @@
       </div>
 
       <div style="border-top:1px solid #e2e8f0; padding-top:10px; font-size:12px; color:#64748b;">
-        試算表需包含三個分頁：<b>個人領用料</b>（id, model, mac, note）、<b>異動紀錄</b>（id, date, lineId, newModel, newMac, oldModel, oldMac）、<b>機器型號</b>（model, category）。
+        試算表需包含三個分頁：<b>個人領用料</b>（id, model, mac, note）、<b>異動紀錄</b>（id, date, lineId, newModel, newMac, oldModel, oldMac）、<b>機器型號</b>（model, category）、<b>待退料</b>（id, date, source, model, mac, note，未建立時系統會自動建立）。
       </div>
     </div>
   </div>
@@ -1147,7 +1192,8 @@
         stockPage: 1,
         models: [],
         stock: [],
-        history: []
+        history: [],
+        returns: []
       };
 
       function sortModelsList(list) {
@@ -1264,6 +1310,16 @@
               oldMac: sanitizeMac(pickField(r, ['oldMac', 'old_mac', '替換下機器MAC', '替換下來機器MAC']))
             }));
           }
+          if (Array.isArray(data.returns)) {
+            state.returns = data.returns.map((r, idx) => ({
+              id: pickField(r, ['id']) || `RT${idx}`,
+              date: normalizeDateStr(pickField(r, ['date', '日期'])),
+              source: pickField(r, ['source', '來源']),
+              model: pickField(r, ['model', '機器型號', '型號']),
+              mac: sanitizeMac(pickField(r, ['mac', '機器mac'])),
+              note: pickField(r, ['note', '備註'])
+            }));
+          }
           saveState();
           renderAll();
           return true;
@@ -1297,6 +1353,7 @@
                 : JSON.parse(JSON.stringify(INITIAL_MODELS));
               state.stock = parsed.stock;
               state.history = parsed.history;
+              state.returns = Array.isArray(parsed.returns) ? parsed.returns : [];
               return;
             }
           }
@@ -1304,6 +1361,7 @@
         state.models = JSON.parse(JSON.stringify(INITIAL_MODELS));
         state.stock = JSON.parse(JSON.stringify(INITIAL_STOCK));
         state.history = JSON.parse(JSON.stringify(INITIAL_HISTORY));
+        state.returns = [];
       }
 
       function saveState() {
@@ -1311,7 +1369,8 @@
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
             models: state.models,
             stock: state.stock,
-            history: state.history
+            history: state.history,
+            returns: state.returns
           }));
         } catch (e) {}
       }
@@ -1358,7 +1417,7 @@
         document.querySelectorAll('[role="tab"]').forEach((btn) => {
           btn.setAttribute('aria-selected', btn.dataset.tab === tabName ? 'true' : 'false');
         });
-        ['replace', 'history', 'stock'].forEach((id) => {
+        ['replace', 'history', 'stock', 'returns'].forEach((id) => {
           document.getElementById(`panel-${id}`).classList.toggle('hidden', id !== tabName);
         });
       }
@@ -1569,12 +1628,12 @@
         const tbody = document.getElementById('history-table-body');
 
         if (filtered.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">此條件下查無替換紀錄</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="4" class="empty-cell">此條件下查無替換紀錄</td></tr>';
           return;
         }
 
         tbody.innerHTML = filtered.map((r) => `
-          <tr>
+          <tr data-action="edit-history" data-id="${escapeHtml(r.id)}" style="cursor:pointer;" title="點擊此列修改替換紀錄">
             <td class="muted-sm nowrap" style="color:#334155; font-weight:500;">${escapeHtml(normalizeDateStr(r.date))}</td>
             <td><span class="badge-line mono">${escapeHtml(r.lineId)}</span></td>
             <td>
@@ -1587,8 +1646,28 @@
                    <div class="mono mac-old">${escapeHtml(r.oldMac || '-')}</div>`
                 : '<span class="muted-sm" style="color:#94a3b8;">新裝專線（無舊機）</span>'}
             </td>
+          </tr>
+        `).join('');
+      }
+
+      function renderReturnsTable() {
+        document.getElementById('tab-returns-badge').textContent = `(${state.returns.length})`;
+        document.getElementById('returns-count-label').textContent = state.returns.length;
+        const tbody = document.getElementById('returns-table-body');
+        if (state.returns.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">目前沒有待退料機器</td></tr>';
+          return;
+        }
+        tbody.innerHTML = state.returns.map((r) => `
+          <tr>
+            <td class="muted-sm nowrap" style="color:#334155; font-weight:500;">${escapeHtml(normalizeDateStr(r.date))}</td>
+            <td class="nowrap">
+              <span class="badge-line mono">${escapeHtml(r.source || '-')}</span>${r.note ? `<span class="muted-sm" style="margin-left:6px;">${escapeHtml(r.note)}</span>` : ''}
+            </td>
+            <td class="nowrap" style="font-weight:600;">${escapeHtml(r.model || '-')}</td>
+            <td class="mono mac-old nowrap">${escapeHtml(r.mac || '-')}</td>
             <td class="text-right nowrap">
-              <button type="button" data-action="edit-history" data-id="${escapeHtml(r.id)}" class="btn btn-slate">修改</button>
+              <button type="button" data-action="complete-return" data-id="${escapeHtml(r.id)}" class="btn btn-slate">已退料移除</button>
             </td>
           </tr>
         `).join('');
@@ -1600,6 +1679,7 @@
         renderStockTable();
         populateStockPicker();
         renderHistoryTable();
+        renderReturnsTable();
       }
 
       function bindEvents() {
@@ -1608,6 +1688,16 @@
         });
 
         // Export CSV for filtered history
+        document.getElementById('btn-export-returns-csv').addEventListener('click', () => {
+          const header = ['日期', '來源', '機器型號', '機器MAC', '備註'];
+          const lines = [header.join(',')].concat(
+            state.returns.map((r) => [r.date, r.source || '', r.model || '', r.mac || '', r.note || '']
+              .map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
+          );
+          downloadFile(`待退料清單_${TODAY}.csv`, '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+          showToast(`已匯出 ${state.returns.length} 筆待退料 CSV`);
+        });
+
         document.getElementById('btn-export-csv').addEventListener('click', () => {
           const rows = getFilteredHistory();
           const header = ['日期', '專線編號', '裝上機器型號', '裝上機器MAC', '替換下機器型號', '替換下機器MAC'];
@@ -1650,7 +1740,8 @@ function doGet() {
   const data = {
     models: getSheetRows('機器型號').map(r => ({ name: r.model, category: r.category || '其他' })).filter(m => m.name),
     stock: getSheetRows('個人領用料'),
-    history: getSheetRows('異動紀錄').reverse()
+    history: getSheetRows('異動紀錄').reverse(),
+    returns: getSheetRows('待退料').filter(r => !String(r.status || '').includes('已退料')).reverse()
   };
   return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -1679,6 +1770,26 @@ function doPost(e) {
       if (p.returnItem) SS.getSheetByName('個人領用料').appendRow([p.returnItem.id, p.returnItem.model, p.returnItem.mac, p.returnItem.note]);
       const h = p.historyItem;
       SS.getSheetByName('異動紀錄').appendRow([h.id, "'" + h.date, h.lineId, h.newModel, h.newMac, h.oldModel || '', h.oldMac || '']);
+    } else if (p.action === 'addReturn') {
+      let sheet = SS.getSheetByName('待退料');
+      if (!sheet) {
+        sheet = SS.insertSheet('待退料');
+        sheet.appendRow(['id', 'date', 'source', 'model', 'mac', 'note', 'status']);
+      }
+      const rt = p.returnEntry;
+      sheet.appendRow([rt.id, "'" + rt.date, rt.source || '', rt.model || '', "'" + (rt.mac || ''), rt.note || '', '待退料']);
+    } else if (p.action === 'completeReturn') {
+      const s = SS.getSheetByName('待退料');
+      if (s) {
+        if (s.getLastColumn() < 7) s.getRange(1, 7).setValue('status');
+        const d = s.getDataRange().getValues();
+        for (let i = 1; i < d.length; i++) {
+          if (String(d[i][0]) === String(p.id)) {
+            s.getRange(i + 1, 7).setValue('已退料');
+            break;
+          }
+        }
+      }
     } else if (p.action === 'updateHistory') {
       const h = p.historyItem;
       const s = SS.getSheetByName('異動紀錄'), d = s.getDataRange().getValues();
@@ -1704,7 +1815,7 @@ function doPost(e) {
   } finally { lock.releaseLock(); }
 }
 function getSheetRows(name) {
-  const v = SS.getSheetByName(name).getDataRange().getValues();
+  const sh = SS.getSheetByName(name); if (!sh) return []; const v = sh.getDataRange().getValues();
   if (v.length <= 1) return [];
   const h = v[0], tz = Session.getScriptTimeZone();
   return v.slice(1).map(r => {
@@ -1717,7 +1828,7 @@ function getSheetRows(name) {
   });
 }
 function deleteRowByValue(name, col, val) {
-  const s = SS.getSheetByName(name), d = s.getDataRange().getValues();
+  const s = SS.getSheetByName(name); if (!s) return; const d = s.getDataRange().getValues();
   for (let i = d.length - 1; i >= 1; i--) {
     if (String(d[i][col]).trim().toUpperCase() === String(val).trim().toUpperCase()) { s.deleteRow(i + 1); break; }
   }
@@ -2180,11 +2291,26 @@ function deleteRowByValue(name, col, val) {
           const item = state.stock.find((x) => String(x.id) === String(id));
           if (!item) return;
           state.stock = state.stock.filter((x) => String(x.id) !== String(id));
+          let pendingReturnEntry = null;
+          if (!state.returns.some((r) => sanitizeMac(r.mac) === sanitizeMac(item.mac))) {
+            pendingReturnEntry = {
+              id: `RT${Date.now().toString().slice(-5)}`,
+              date: TODAY,
+              source: '庫存刪除',
+              model: item.model,
+              mac: item.mac,
+              note: item.note || ''
+            };
+            state.returns.unshift(pendingReturnEntry);
+          }
           saveState();
           renderAll();
           document.getElementById('edit-stock-modal').classList.add('hidden');
-          showToast(`已刪除庫存：${item.mac}`, 'info');
+          showToast(`已將 ${item.mac} 移至待退料`, 'info');
           await postToGas({ action: 'deleteStock', id: item.id });
+          if (pendingReturnEntry) {
+            await postToGas({ action: 'addReturn', returnEntry: pendingReturnEntry });
+          }
         });
         document.getElementById('edit-stock-form').addEventListener('submit', async (e) => {
           e.preventDefault();
@@ -2218,6 +2344,7 @@ function deleteRowByValue(name, col, val) {
         document.getElementById('btn-cancel-edit-hist').addEventListener('click', () => {
           document.getElementById('edit-history-modal').classList.add('hidden');
         });
+
         document.getElementById('edit-history-form').addEventListener('submit', async (e) => {
           e.preventDefault();
           const id = document.getElementById('edit-hist-id').value;
@@ -2350,6 +2477,7 @@ function deleteRowByValue(name, col, val) {
           state.stock = state.stock.filter((s) => s.id !== pickedStockId);
 
           let returnItem = null;
+          let pendingReturnEntry = null;
           if (returnOld && oldModel && oldMac) {
             if (!state.stock.some((s) => sanitizeMac(s.mac) === oldMac)) {
               returnItem = {
@@ -2359,6 +2487,18 @@ function deleteRowByValue(name, col, val) {
                 note: lineId
               };
               state.stock.unshift(returnItem);
+            }
+          } else if (!returnOld && (oldModel || oldMac)) {
+            if (!oldMac || !state.returns.some((r) => sanitizeMac(r.mac) === oldMac)) {
+              pendingReturnEntry = {
+                id: `RT${Date.now().toString().slice(-5)}`,
+                date,
+                source: lineId,
+                model: oldModel,
+                mac: oldMac,
+                note: '異動換下'
+              };
+              state.returns.unshift(pendingReturnEntry);
             }
           }
 
@@ -2376,6 +2516,9 @@ function deleteRowByValue(name, col, val) {
           saveState();
           renderAll();
           postToGas({ action: 'addHistory', pickedStockId, returnItem, historyItem });
+          if (pendingReturnEntry) {
+            postToGas({ action: 'addReturn', returnEntry: pendingReturnEntry });
+          }
           e.target.reset();
           document.getElementById('rep-date').value = TODAY;
           populateStockPicker();
@@ -2415,7 +2558,15 @@ function deleteRowByValue(name, col, val) {
           const action = btn.dataset.action;
           const id = btn.dataset.id;
 
-          if (action === 'edit-stock') {
+          if (action === 'complete-return') {
+            const rt = state.returns.find((r) => String(r.id) === String(btn.dataset.id));
+            if (!rt) return;
+            state.returns = state.returns.filter((r) => String(r.id) !== String(btn.dataset.id));
+            saveState();
+            renderAll();
+            postToGas({ action: 'completeReturn', id: rt.id });
+            showToast(`已將 ${rt.mac || rt.model} 從待退料移除`, 'info');
+          } else if (action === 'edit-stock') {
             const item = state.stock.find((x) => String(x.id) === String(btn.dataset.id));
             if (!item) return;
             document.getElementById('edit-stock-id').value = item.id;
