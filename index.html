@@ -421,7 +421,7 @@
           <div class="brand-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 18h.01M10 18h.01M15 10v4M17.84 7.17a4 4 0 0 0-5.66 0M20.66 4.34a8 8 0 0 0-11.31 0"/></svg>
           </div>
-          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v4.2</span></h1>
+          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v4.3</span></h1>
         </div>
         <div class="header-actions">
           <button id="btn-open-gas-modal" type="button" class="btn btn-slate">
@@ -845,6 +845,10 @@
             </div>
           </div>
         </div>
+        <label class="checkbox-row">
+          <input id="edit-hist-return-stock" type="checkbox" />
+          <span>將換下的機器順便收回「個人領用料」（標記為退回備品）</span>
+        </label>
         <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:4px;">
           <button type="button" id="btn-cancel-edit-hist" class="btn btn-slate" style="padding:8px 14px;">取消</button>
           <button type="submit" class="btn btn-primary" style="padding:8px 16px;">儲存修改</button>
@@ -1630,6 +1634,12 @@ function doPost(e) {
           break;
         }
       }
+      if (p.returnItem) {
+        const existingMacs = getSheetRows('個人領用料').map(r => String(r.mac || '').trim().toUpperCase());
+        if (!existingMacs.includes(String(p.returnItem.mac || '').trim().toUpperCase())) {
+          SS.getSheetByName('個人領用料').appendRow([p.returnItem.id, p.returnItem.model, p.returnItem.mac, p.returnItem.note]);
+        }
+      }
     } else if (p.action === 'importModels') {
       const sheet = SS.getSheetByName('機器型號');
       const existing = getSheetRows('機器型號').map(r => r.model);
@@ -2130,14 +2140,33 @@ function deleteRowByValue(name, col, val) {
             showToast('請填寫有效的專線編號與裝上線機器 MAC', 'error');
             return;
           }
+          const returnOld = document.getElementById('edit-hist-return-stock').checked;
           const rec = state.history.find((h) => String(h.id) === String(id));
           if (!rec) return;
           Object.assign(rec, { date, lineId, newModel, newMac, oldModel, oldMac });
+
+          let returnItem = null;
+          if (returnOld) {
+            if (!oldModel || !oldMac) {
+              showToast('請先填寫替換下來的機器型號與 MAC 才能收回個人領用料', 'error');
+              return;
+            }
+            if (!state.stock.some((s) => sanitizeMac(s.mac) === oldMac)) {
+              returnItem = {
+                id: `M${Date.now().toString().slice(-5)}`,
+                model: oldModel,
+                mac: oldMac,
+                note: `從 ${lineId} 替換退回`
+              };
+              state.stock.unshift(returnItem);
+            }
+          }
+
           saveState();
           renderAll();
-          postToGas({ action: 'updateHistory', historyItem: rec });
+          postToGas({ action: 'updateHistory', historyItem: rec, returnItem });
           document.getElementById('edit-history-modal').classList.add('hidden');
-          showToast(`已更新專線 ${lineId} 的替換紀錄`);
+          showToast(returnItem ? `已更新專線 ${lineId} 並將舊機收回個人領用料` : `已更新專線 ${lineId} 的替換紀錄`);
         });
 
         document.getElementById('btn-close-qr').addEventListener('click', closeQrModal);
@@ -2291,6 +2320,7 @@ function deleteRowByValue(name, col, val) {
             document.getElementById('edit-hist-new-mac').value = rec.newMac || '';
             document.getElementById('edit-hist-old-model').value = rec.oldModel || '';
             document.getElementById('edit-hist-old-mac').value = rec.oldMac || '';
+            document.getElementById('edit-hist-return-stock').checked = false;
             document.getElementById('edit-history-modal').classList.remove('hidden');
           } else if (action === 'remove-model') {
             const targetModel = btn.dataset.model;
