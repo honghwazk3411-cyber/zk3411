@@ -421,7 +421,7 @@
           <div class="brand-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 18h.01M10 18h.01M15 10v4M17.84 7.17a4 4 0 0 0-5.66 0M20.66 4.34a8 8 0 0 0-11.31 0"/></svg>
           </div>
-          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v4.5</span></h1>
+          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v4.7</span></h1>
         </div>
         <div class="header-actions">
           <button id="btn-open-gas-modal" type="button" class="btn btn-slate">
@@ -852,6 +852,46 @@
         <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:4px;">
           <button type="button" id="btn-cancel-edit-hist" class="btn btn-slate" style="padding:8px 14px;">取消</button>
           <button type="submit" class="btn btn-primary" style="padding:8px 16px;">儲存修改</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Stock Modal -->
+  <div id="edit-stock-modal" class="hidden modal-backdrop">
+    <div class="modal-panel stack-md">
+      <div class="modal-header">
+        <h3 class="section-title" style="margin:0;">修改個人領用料</h3>
+        <button type="button" id="btn-close-edit-stock" class="close-btn" aria-label="關閉">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="edit-stock-form" class="stack-md">
+        <input type="hidden" id="edit-stock-id" />
+        <div>
+          <label for="edit-stock-model" class="form-label">機器型號 *</label>
+          <select id="edit-stock-model" required class="select"></select>
+        </div>
+        <div>
+          <label for="edit-stock-mac" class="form-label">機器 MAC（僅大寫英數）*</label>
+          <div class="input-group">
+            <input id="edit-stock-mac" type="text" required maxlength="17" class="input mono uppercase" />
+            <button type="button" data-scan-target="edit-stock-mac" class="btn btn-indigo nowrap" title="二維條碼掃描輸入">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1"/></svg>
+              <span>掃碼</span>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label for="edit-stock-note" class="form-label">備註</label>
+          <input id="edit-stock-note" type="text" class="input" />
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:4px;">
+          <button type="button" id="btn-delete-edit-stock" class="btn btn-danger-ghost" style="padding:8px 12px;">刪除此筆</button>
+          <div style="display:flex; gap:8px;">
+            <button type="button" id="btn-cancel-edit-stock" class="btn btn-slate" style="padding:8px 14px;">取消</button>
+            <button type="submit" class="btn btn-primary" style="padding:8px 16px;">儲存修改</button>
+          </div>
         </div>
       </form>
     </div>
@@ -1362,6 +1402,13 @@
             modelSel.value = prevModel;
           }
         }
+        const editStockSel = document.getElementById('edit-stock-model');
+        if (editStockSel) {
+          const prevEdit = editStockSel.value;
+          editStockSel.innerHTML = '<option value="">-- 請選擇機器型號 --</option>' +
+            state.models.map((m) => `<option value="${escapeHtml(m.name)}">[${escapeHtml(m.category)}] ${escapeHtml(m.name)}</option>`).join('');
+          if (state.models.some((m) => m.name === prevEdit)) editStockSel.value = prevEdit;
+        }
         renderModelsChipList();
         syncOldModelSelectWithStock();
       }
@@ -1481,7 +1528,7 @@
         const pageItems = filtered.slice(startIdx, startIdx + STOCK_PAGE_SIZE);
 
         tbody.innerHTML = pageItems.map((item) => `
-          <tr>
+          <tr data-action="edit-stock" data-id="${escapeHtml(item.id)}" style="cursor:pointer;" title="點擊此列修改庫存資料">
             <td class="nowrap" style="font-weight:600;">${escapeHtml(item.model)}</td>
             <td class="mono mac-stock nowrap">${escapeHtml(item.mac)}</td>
             <td class="muted-sm nowrap">${escapeHtml(item.note || '-')}</td>
@@ -1614,6 +1661,14 @@ function doPost(e) {
     const p = JSON.parse(e.postData.contents);
     if (p.action === 'addStock') {
       SS.getSheetByName('個人領用料').appendRow([p.id, p.model, p.mac, p.note || '']);
+    } else if (p.action === 'updateStock') {
+      const st = p.stockItem, s = SS.getSheetByName('個人領用料'), d = s.getDataRange().getValues();
+      for (let i = 1; i < d.length; i++) {
+        if (String(d[i][0]) === String(st.id) || (p.oldMac && String(d[i][2]).trim().toUpperCase() === String(p.oldMac).trim().toUpperCase())) {
+          s.getRange(i + 1, 1, 1, 4).setValues([[st.id, st.model, st.mac, st.note || '']]);
+          break;
+        }
+      }
     } else if (p.action === 'deleteStock') {
       deleteRowByValue('個人領用料', 0, p.id);
     } else if (p.action === 'addHistory') {
@@ -1799,7 +1854,7 @@ function deleteRowByValue(name, col, val) {
 
 
         // Enforce uppercase alphanumeric only on MAC inputs
-        ['rep-line-id', 'new-stock-mac', 'rep-old-mac', 'edit-hist-line-id', 'edit-hist-new-mac', 'edit-hist-old-mac'].forEach((id) => {
+        ['rep-line-id', 'new-stock-mac', 'rep-old-mac', 'edit-hist-line-id', 'edit-hist-new-mac', 'edit-hist-old-mac', 'edit-stock-mac'].forEach((id) => {
           document.getElementById(id).addEventListener('input', (e) => {
             const clean = sanitizeMac(e.target.value);
             if (e.target.value !== clean) e.target.value = clean;
@@ -2112,6 +2167,49 @@ function deleteRowByValue(name, col, val) {
           });
         });
 
+        document.getElementById('btn-close-edit-stock').addEventListener('click', () => {
+          document.getElementById('edit-stock-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-cancel-edit-stock').addEventListener('click', () => {
+          document.getElementById('edit-stock-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-delete-edit-stock').addEventListener('click', async () => {
+          const id = document.getElementById('edit-stock-id').value;
+          const item = state.stock.find((x) => String(x.id) === String(id));
+          if (!item) return;
+          state.stock = state.stock.filter((x) => String(x.id) !== String(id));
+          saveState();
+          renderAll();
+          document.getElementById('edit-stock-modal').classList.add('hidden');
+          showToast(`已刪除庫存：${item.mac}`, 'info');
+          await postToGas({ action: 'deleteStock', id: item.id });
+        });
+        document.getElementById('edit-stock-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const id = document.getElementById('edit-stock-id').value;
+          const model = document.getElementById('edit-stock-model').value.trim();
+          const mac = sanitizeMac(document.getElementById('edit-stock-mac').value);
+          const note = document.getElementById('edit-stock-note').value.trim();
+
+          if (!model || !mac || !/^[A-Z0-9]+$/.test(mac)) {
+            showToast('請選擇型號並輸入有效的大寫英數 MAC', 'error');
+            return;
+          }
+          if (state.stock.some((x) => String(x.id) !== String(id) && sanitizeMac(x.mac) === mac)) {
+            showToast(`MAC ${mac} 已存在於其他庫存項目`, 'error');
+            return;
+          }
+          const item = state.stock.find((x) => String(x.id) === String(id));
+          if (!item) return;
+          const oldMac = item.mac;
+          Object.assign(item, { model, mac, note });
+          saveState();
+          renderAll();
+          document.getElementById('edit-stock-modal').classList.add('hidden');
+          showToast(`已更新庫存資料：${model} (${mac})`);
+          await postToGas({ action: 'updateStock', stockItem: item, oldMac });
+        });
+
         document.getElementById('btn-close-edit-hist').addEventListener('click', () => {
           document.getElementById('edit-history-modal').classList.add('hidden');
         });
@@ -2315,7 +2413,15 @@ function deleteRowByValue(name, col, val) {
           const action = btn.dataset.action;
           const id = btn.dataset.id;
 
-          if (action === 'edit-history') {
+          if (action === 'edit-stock') {
+            const item = state.stock.find((x) => String(x.id) === String(btn.dataset.id));
+            if (!item) return;
+            document.getElementById('edit-stock-id').value = item.id;
+            document.getElementById('edit-stock-model').value = item.model || '';
+            document.getElementById('edit-stock-mac').value = item.mac || '';
+            document.getElementById('edit-stock-note').value = item.note || '';
+            document.getElementById('edit-stock-modal').classList.remove('hidden');
+          } else if (action === 'edit-history') {
             const rec = state.history.find((h) => String(h.id) === String(btn.dataset.id));
             if (!rec) return;
             document.getElementById('edit-hist-id').value = rec.id;
