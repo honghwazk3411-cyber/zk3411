@@ -421,7 +421,7 @@
           <div class="brand-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 18h.01M10 18h.01M15 10v4M17.84 7.17a4 4 0 0 0-5.66 0M20.66 4.34a8 8 0 0 0-11.31 0"/></svg>
           </div>
-          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v4.7</span></h1>
+          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v4.8</span></h1>
         </div>
         <div class="header-actions">
           <button id="btn-open-gas-modal" type="button" class="btn btn-slate">
@@ -1663,9 +1663,11 @@ function doPost(e) {
       SS.getSheetByName('個人領用料').appendRow([p.id, p.model, p.mac, p.note || '']);
     } else if (p.action === 'updateStock') {
       const st = p.stockItem, s = SS.getSheetByName('個人領用料'), d = s.getDataRange().getValues();
+      const norm = (v) => String(v || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      const targetMac = norm(p.oldMac || st.mac);
       for (let i = 1; i < d.length; i++) {
-        if (String(d[i][0]) === String(st.id) || (p.oldMac && String(d[i][2]).trim().toUpperCase() === String(p.oldMac).trim().toUpperCase())) {
-          s.getRange(i + 1, 1, 1, 4).setValues([[st.id, st.model, st.mac, st.note || '']]);
+        if ((st.id && String(d[i][0]) === String(st.id)) || (targetMac && norm(d[i][2]) === targetMac)) {
+          s.getRange(i + 1, 1, 1, 4).setValues([[st.id, st.model, "'" + st.mac, st.note || '']]);
           break;
         }
       }
