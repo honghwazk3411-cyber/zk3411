@@ -77,6 +77,8 @@
     .btn-indigo:hover { background: #e0e7ff; }
     .btn-emerald { background: #ecfdf5; color: #047857; }
     .btn-emerald:hover { background: #d1fae5; }
+    .btn-amber { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+    .btn-amber:hover { background: #fef3c7; }
     .btn-slate { background: #f1f5f9; color: #475569; }
     .btn-slate:hover { background: #e2e8f0; color: #0f172a; }
     .btn-danger-ghost { background: #f1f5f9; color: #64748b; }
@@ -435,7 +437,7 @@
           <div class="brand-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 18h.01M10 18h.01M15 10v4M17.84 7.17a4 4 0 0 0-5.66 0M20.66 4.34a8 8 0 0 0-11.31 0"/></svg>
           </div>
-          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v5.5</span></h1>
+          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v5.6</span></h1>
         </div>
         <div class="header-actions">
           <button id="btn-open-gas-modal" type="button" class="btn btn-slate">
@@ -928,8 +930,11 @@
           <label for="edit-stock-note" class="form-label">備註</label>
           <input id="edit-stock-note" type="text" class="input" />
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:4px;">
-          <button type="button" id="btn-delete-edit-stock" class="btn btn-danger-ghost" style="padding:8px 12px;">刪除此筆</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-top:4px;">
+          <div style="display:flex; gap:8px;">
+            <button type="button" id="btn-delete-edit-stock" class="btn btn-danger-ghost" style="padding:8px 12px;">刪除此筆</button>
+            <button type="button" id="btn-return-edit-stock" class="btn btn-amber" style="padding:8px 14px;">退料</button>
+          </div>
           <div style="display:flex; gap:8px;">
             <button type="button" id="btn-cancel-edit-stock" class="btn btn-slate" style="padding:8px 14px;">取消</button>
             <button type="submit" class="btn btn-primary" style="padding:8px 16px;">儲存修改</button>
@@ -2294,6 +2299,32 @@ function deleteRowByValue(name, col, val) {
               id: `RT${Date.now().toString().slice(-5)}`,
               date: TODAY,
               source: '庫存刪除',
+              model: item.model,
+              mac: item.mac,
+              note: item.note || ''
+            };
+            state.returns.unshift(pendingReturnEntry);
+          }
+          saveState();
+          renderAll();
+          document.getElementById('edit-stock-modal').classList.add('hidden');
+          showToast(`已將 ${item.mac} 移至待退料`, 'info');
+          await postToGas({ action: 'deleteStock', id: item.id });
+          if (pendingReturnEntry) {
+            await postToGas({ action: 'addReturn', returnEntry: pendingReturnEntry });
+          }
+        });
+        document.getElementById('btn-return-edit-stock').addEventListener('click', async () => {
+          const id = document.getElementById('edit-stock-id').value;
+          const item = state.stock.find((x) => String(x.id) === String(id));
+          if (!item) return;
+          state.stock = state.stock.filter((x) => String(x.id) !== String(id));
+          let pendingReturnEntry = null;
+          if (!state.returns.some((r) => sanitizeMac(r.mac) === sanitizeMac(item.mac))) {
+            pendingReturnEntry = {
+              id: `RT${Date.now().toString().slice(-5)}`,
+              date: TODAY,
+              source: '庫存退料',
               model: item.model,
               mac: item.mac,
               note: item.note || ''
