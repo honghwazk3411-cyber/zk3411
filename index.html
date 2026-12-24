@@ -437,7 +437,7 @@
           <div class="brand-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 18h.01M10 18h.01M15 10v4M17.84 7.17a4 4 0 0 0-5.66 0M20.66 4.34a8 8 0 0 0-11.31 0"/></svg>
           </div>
-          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v5.8</span></h1>
+          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v5.9</span></h1>
         </div>
         <div class="header-actions">
           <button id="btn-open-gas-modal" type="button" class="btn btn-slate">
@@ -937,6 +937,56 @@
           </div>
           <div style="display:flex; gap:8px;">
             <button type="button" id="btn-cancel-edit-stock" class="btn btn-slate" style="padding:8px 14px;">取消</button>
+            <button type="submit" class="btn btn-primary" style="padding:8px 16px;">儲存修改</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Return Modal -->
+  <div id="edit-return-modal" class="hidden modal-backdrop">
+    <div class="modal-panel stack-md">
+      <div class="modal-header">
+        <h3 class="section-title" style="margin:0;">修改待退料資料</h3>
+        <button type="button" id="btn-close-edit-return" class="close-btn" aria-label="關閉">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="edit-return-form" class="stack-md">
+        <input type="hidden" id="edit-return-id" />
+        <div class="grid-2">
+          <div>
+            <label for="edit-return-date" class="form-label">日期</label>
+            <input id="edit-return-date" type="date" class="input" />
+          </div>
+          <div>
+            <label for="edit-return-source" class="form-label">來源 / 專線</label>
+            <input id="edit-return-source" type="text" class="input mono uppercase" />
+          </div>
+        </div>
+        <div>
+          <label for="edit-return-model" class="form-label">機器型號</label>
+          <select id="edit-return-model" class="select"></select>
+        </div>
+        <div>
+          <label for="edit-return-mac" class="form-label">機器 MAC（僅大寫英數）</label>
+          <div class="input-group">
+            <input id="edit-return-mac" type="text" maxlength="17" class="input mono uppercase" />
+            <button type="button" data-scan-target="edit-return-mac" class="btn btn-indigo nowrap" title="二維條碼掃描輸入">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1"/></svg>
+              <span>掃碼</span>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label for="edit-return-note" class="form-label">備註</label>
+          <input id="edit-return-note" type="text" class="input" />
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-top:4px;">
+          <button type="button" id="btn-complete-edit-return" class="btn btn-slate" style="padding:8px 12px;">已退料移除</button>
+          <div style="display:flex; gap:8px;">
+            <button type="button" id="btn-cancel-edit-return" class="btn btn-slate" style="padding:8px 14px;">取消</button>
             <button type="submit" class="btn btn-primary" style="padding:8px 16px;">儲存修改</button>
           </div>
         </div>
@@ -1661,7 +1711,7 @@
           return;
         }
         tbody.innerHTML = state.returns.map((r) => `
-          <tr>
+          <tr data-action="edit-return" data-id="${escapeHtml(r.id)}" style="cursor:pointer;" title="點擊修改待退料資料">
             <td class="muted-sm nowrap" style="color:#334155; font-weight:500;">${escapeHtml(normalizeDateStr(r.date))}</td>
             <td class="nowrap">
               <span class="badge-line mono">${escapeHtml(r.source || '-')}</span>${r.note ? `<span class="muted-sm" style="margin-left:6px;">${escapeHtml(r.note)}</span>` : ''}
@@ -2340,6 +2390,58 @@ function deleteRowByValue(name, col, val) {
             await postToGas({ action: 'addReturn', returnEntry: pendingReturnEntry });
           }
         });
+        document.getElementById('btn-close-edit-return').addEventListener('click', () => {
+          document.getElementById('edit-return-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-cancel-edit-return').addEventListener('click', () => {
+          document.getElementById('edit-return-modal').classList.add('hidden');
+        });
+        document.getElementById('edit-return-mac').addEventListener('input', (e) => {
+          e.target.value = sanitizeMac(e.target.value);
+        });
+        document.getElementById('btn-complete-edit-return').addEventListener('click', async () => {
+          const id = document.getElementById('edit-return-id').value;
+          const rt = state.returns.find((r) => String(r.id) === String(id));
+          if (!rt) return;
+          state.returns = state.returns.filter((r) => String(r.id) !== String(id));
+          saveState();
+          renderAll();
+          document.getElementById('edit-return-modal').classList.add('hidden');
+          showToast(`已將 ${rt.mac || rt.model} 從待退料移除`, 'info');
+          await postToGas({ action: 'completeReturn', id: rt.id });
+        });
+        document.getElementById('edit-return-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const id = document.getElementById('edit-return-id').value;
+          const rt = state.returns.find((r) => String(r.id) === String(id));
+          if (!rt) return;
+          const oldId = rt.id;
+          const newDate = document.getElementById('edit-return-date').value || rt.date || TODAY;
+          const newSource = document.getElementById('edit-return-source').value.trim().toUpperCase();
+          const newModel = document.getElementById('edit-return-model').value.trim();
+          const newMac = sanitizeMac(document.getElementById('edit-return-mac').value);
+          const newNote = document.getElementById('edit-return-note').value.trim();
+          if (!newModel && !newMac) {
+            showToast('請至少填寫機器型號或 MAC', 'error');
+            return;
+          }
+          const updatedEntry = {
+            id: `RT${Date.now().toString().slice(-5)}`,
+            date: newDate,
+            source: newSource,
+            model: newModel,
+            mac: newMac,
+            note: newNote
+          };
+          const rIdx = state.returns.findIndex((r) => String(r.id) === String(oldId));
+          if (rIdx !== -1) state.returns[rIdx] = updatedEntry;
+          saveState();
+          renderAll();
+          document.getElementById('edit-return-modal').classList.add('hidden');
+          showToast(`已更新待退料 ${newMac || newModel}`);
+          await postToGas({ action: 'completeReturn', id: oldId });
+          await postToGas({ action: 'addReturn', returnEntry: updatedEntry });
+        });
         document.getElementById('edit-stock-form').addEventListener('submit', async (e) => {
           e.preventDefault();
           const id = document.getElementById('edit-stock-id').value;
@@ -2424,9 +2526,20 @@ function deleteRowByValue(name, col, val) {
             }
           } else {
             const oldChanged = oldMac !== prevOldMac || oldModel !== prevOldModel || date !== prevDate || lineId !== prevLineId;
-            if (prevOldMac && oldChanged) {
-              const matched = state.returns.filter((r) => sanitizeMac(r.mac) === prevOldMac);
-              if (matched.length > 0) {
+            let matched = prevOldMac && oldChanged
+              ? state.returns.filter((r) => sanitizeMac(r.mac) === prevOldMac)
+              : [];
+            if (matched.length === 0 && oldMac) {
+              const targetDate = normalizeDateStr(prevDate || date);
+              const bySourceDate = state.returns.filter((r) => {
+                const src = sanitizeMac(r.source);
+                return (src === prevLineId || src === lineId) && normalizeDateStr(r.date) === targetDate && sanitizeMac(r.mac) !== oldMac;
+              });
+              if (bySourceDate.length === 1) {
+                matched = bySourceDate;
+              }
+            }
+            if (matched.length > 0) {
                 if (!oldMac && !oldModel) {
                   removedPendingReturns = matched;
                   state.returns = state.returns.filter((r) => sanitizeMac(r.mac) !== prevOldMac);
@@ -2454,7 +2567,6 @@ function deleteRowByValue(name, col, val) {
                   });
                 }
               }
-            }
           }
 
           Object.assign(rec, { date, lineId, newModel, newMac, oldModel, oldMac });
@@ -2647,7 +2759,25 @@ function deleteRowByValue(name, col, val) {
           const action = btn.dataset.action;
           const id = btn.dataset.id;
 
-          if (action === 'complete-return') {
+          if (action === 'edit-return') {
+            const rt = state.returns.find((r) => String(r.id) === String(id));
+            if (!rt) return;
+            document.getElementById('edit-return-id').value = rt.id;
+            document.getElementById('edit-return-date').value = normalizeDateStr(rt.date) || TODAY;
+            document.getElementById('edit-return-source').value = rt.source || '';
+            const modelSel = document.getElementById('edit-return-model');
+            const optionsHtml = ['<option value="">（未指定型號）</option>'].concat(
+              state.models.map((m) => `<option value="${escapeHtml(m.name)}">${escapeHtml(m.name)}</option>`)
+            );
+            if (rt.model && !state.models.some((m) => m.name === rt.model)) {
+              optionsHtml.push(`<option value="${escapeHtml(rt.model)}">${escapeHtml(rt.model)}</option>`);
+            }
+            modelSel.innerHTML = optionsHtml.join('');
+            modelSel.value = rt.model || '';
+            document.getElementById('edit-return-mac').value = rt.mac || '';
+            document.getElementById('edit-return-note').value = rt.note || '';
+            document.getElementById('edit-return-modal').classList.remove('hidden');
+          } else if (action === 'complete-return') {
             const rt = state.returns.find((r) => String(r.id) === String(btn.dataset.id));
             if (!rt) return;
             state.returns = state.returns.filter((r) => String(r.id) !== String(btn.dataset.id));
