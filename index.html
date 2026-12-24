@@ -437,7 +437,7 @@
           <div class="brand-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 18h.01M10 18h.01M15 10v4M17.84 7.17a4 4 0 0 0-5.66 0M20.66 4.34a8 8 0 0 0-11.31 0"/></svg>
           </div>
-          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v5.6</span></h1>
+          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v5.7</span></h1>
         </div>
         <div class="header-actions">
           <button id="btn-open-gas-modal" type="button" class="btn btn-slate">
@@ -2393,6 +2393,7 @@ function deleteRowByValue(name, col, val) {
 
           let returnItem = null;
           let alreadyInStock = false;
+          let removedPendingReturns = [];
           if (returnOld) {
             if (!oldModel || !oldMac) {
               showToast('請先填寫替換下來的機器型號與 MAC 才能收回個人領用料', 'error');
@@ -2409,6 +2410,10 @@ function deleteRowByValue(name, col, val) {
               };
               state.stock.unshift(returnItem);
             }
+            removedPendingReturns = state.returns.filter((r) => sanitizeMac(r.mac) === oldMac);
+            if (removedPendingReturns.length > 0) {
+              state.returns = state.returns.filter((r) => sanitizeMac(r.mac) !== oldMac);
+            }
           }
 
           Object.assign(rec, { date, lineId, newModel, newMac, oldModel, oldMac });
@@ -2417,15 +2422,22 @@ function deleteRowByValue(name, col, val) {
           document.getElementById('edit-history-modal').classList.add('hidden');
           showToast(
             returnItem
-              ? `已更新專線 ${lineId} 並將舊機收回個人領用料`
+              ? (removedPendingReturns.length > 0
+                  ? `已更新專線 ${lineId}，舊機收回個人領用料並自待退料移除`
+                  : `已更新專線 ${lineId} 並將舊機收回個人領用料`)
               : alreadyInStock
-                ? `已更新紀錄（舊機 ${oldMac} 已在個人領用料中）`
+                ? (removedPendingReturns.length > 0
+                    ? `已更新紀錄（舊機 ${oldMac} 已在個人領用料中，並自待退料移除）`
+                    : `已更新紀錄（舊機 ${oldMac} 已在個人領用料中）`)
                 : `已更新專線 ${lineId} 的替換紀錄`
           );
 
           await postToGas({ action: 'updateHistory', historyItem: rec });
           if (returnItem) {
             await postToGas({ action: 'addStock', ...returnItem });
+          }
+          for (const rt of removedPendingReturns) {
+            await postToGas({ action: 'completeReturn', id: rt.id });
           }
         });
 
