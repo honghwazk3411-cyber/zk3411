@@ -437,7 +437,7 @@
           <div class="brand-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 18h.01M10 18h.01M15 10v4M17.84 7.17a4 4 0 0 0-5.66 0M20.66 4.34a8 8 0 0 0-11.31 0"/></svg>
           </div>
-          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v5.7</span></h1>
+          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v5.8</span></h1>
         </div>
         <div class="header-actions">
           <button id="btn-open-gas-modal" type="button" class="btn btn-slate">
@@ -2391,9 +2391,15 @@ function deleteRowByValue(name, col, val) {
           const rec = state.history.find((h) => String(h.id) === String(id));
           if (!rec) return;
 
+          const prevOldMac = sanitizeMac(rec.oldMac);
+          const prevOldModel = String(rec.oldModel || '').trim();
+          const prevDate = String(rec.date || '').trim();
+          const prevLineId = sanitizeMac(rec.lineId);
+
           let returnItem = null;
           let alreadyInStock = false;
           let removedPendingReturns = [];
+          let replacedPendingReturns = [];
           if (returnOld) {
             if (!oldModel || !oldMac) {
               showToast('請先填寫替換下來的機器型號與 MAC 才能收回個人領用料', 'error');
@@ -2410,9 +2416,44 @@ function deleteRowByValue(name, col, val) {
               };
               state.stock.unshift(returnItem);
             }
-            removedPendingReturns = state.returns.filter((r) => sanitizeMac(r.mac) === oldMac);
+            const macsToRemove = new Set([oldMac]);
+            if (prevOldMac) macsToRemove.add(prevOldMac);
+            removedPendingReturns = state.returns.filter((r) => macsToRemove.has(sanitizeMac(r.mac)));
             if (removedPendingReturns.length > 0) {
-              state.returns = state.returns.filter((r) => sanitizeMac(r.mac) !== oldMac);
+              state.returns = state.returns.filter((r) => !macsToRemove.has(sanitizeMac(r.mac)));
+            }
+          } else {
+            const oldChanged = oldMac !== prevOldMac || oldModel !== prevOldModel || date !== prevDate || lineId !== prevLineId;
+            if (prevOldMac && oldChanged) {
+              const matched = state.returns.filter((r) => sanitizeMac(r.mac) === prevOldMac);
+              if (matched.length > 0) {
+                if (!oldMac && !oldModel) {
+                  removedPendingReturns = matched;
+                  state.returns = state.returns.filter((r) => sanitizeMac(r.mac) !== prevOldMac);
+                } else {
+                  const hasNewMacElsewhere = Boolean(oldMac) && oldMac !== prevOldMac &&
+                    state.returns.some((r) => sanitizeMac(r.mac) === oldMac && sanitizeMac(r.mac) !== prevOldMac);
+                  matched.forEach((rt, idx) => {
+                    const oldId = rt.id;
+                    if (hasNewMacElsewhere) {
+                      removedPendingReturns.push({ id: oldId, mac: rt.mac });
+                      state.returns = state.returns.filter((r) => String(r.id) !== String(oldId));
+                    } else {
+                      const newEntry = {
+                        id: `RT${Date.now().toString().slice(-5)}${idx > 0 ? idx : ''}`,
+                        date: date || rt.date || TODAY,
+                        source: lineId || rt.source || '',
+                        model: oldModel,
+                        mac: oldMac,
+                        note: rt.note || '異動換下'
+                      };
+                      const rIdx = state.returns.findIndex((r) => String(r.id) === String(oldId));
+                      if (rIdx !== -1) state.returns[rIdx] = newEntry;
+                      replacedPendingReturns.push({ oldId, newEntry });
+                    }
+                  });
+                }
+              }
             }
           }
 
@@ -2429,7 +2470,11 @@ function deleteRowByValue(name, col, val) {
                 ? (removedPendingReturns.length > 0
                     ? `已更新紀錄（舊機 ${oldMac} 已在個人領用料中，並自待退料移除）`
                     : `已更新紀錄（舊機 ${oldMac} 已在個人領用料中）`)
-                : `已更新專線 ${lineId} 的替換紀錄`
+                : replacedPendingReturns.length > 0
+                  ? `已更新專線 ${lineId}，待退料舊機資料也已同步更新`
+                  : removedPendingReturns.length > 0
+                    ? `已更新專線 ${lineId}，並同步更新待退料`
+                    : `已更新專線 ${lineId} 的替換紀錄`
           );
 
           await postToGas({ action: 'updateHistory', historyItem: rec });
@@ -2438,6 +2483,10 @@ function deleteRowByValue(name, col, val) {
           }
           for (const rt of removedPendingReturns) {
             await postToGas({ action: 'completeReturn', id: rt.id });
+          }
+          for (const rep of replacedPendingReturns) {
+            await postToGas({ action: 'completeReturn', id: rep.oldId });
+            await postToGas({ action: 'addReturn', returnEntry: rep.newEntry });
           }
         });
 
