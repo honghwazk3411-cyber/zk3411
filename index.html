@@ -437,7 +437,7 @@
           <div class="brand-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 18h.01M10 18h.01M15 10v4M17.84 7.17a4 4 0 0 0-5.66 0M20.66 4.34a8 8 0 0 0-11.31 0"/></svg>
           </div>
-          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v5.9</span></h1>
+          <h1 class="brand-title">個人領用料 <span style="font-size:11px; font-weight:500; color:#94a3b8;">v6.0</span></h1>
         </div>
         <div class="header-actions">
           <button id="btn-open-gas-modal" type="button" class="btn btn-slate">
@@ -893,9 +893,12 @@
           <input id="edit-hist-return-stock" type="checkbox" />
           <span>將換下的機器順便收回「個人領用料」（標記為退回備品）</span>
         </label>
-        <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:4px;">
-          <button type="button" id="btn-cancel-edit-hist" class="btn btn-slate" style="padding:8px 14px;">取消</button>
-          <button type="submit" class="btn btn-primary" style="padding:8px 16px;">儲存修改</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-top:4px;">
+          <button type="button" id="btn-delete-edit-hist" class="btn btn-danger-ghost" style="padding:8px 12px;">刪除此筆</button>
+          <div style="display:flex; gap:8px;">
+            <button type="button" id="btn-cancel-edit-hist" class="btn btn-slate" style="padding:8px 14px;">取消</button>
+            <button type="submit" class="btn btn-primary" style="padding:8px 16px;">儲存修改</button>
+          </div>
         </div>
       </form>
     </div>
@@ -1842,6 +1845,8 @@ function doPost(e) {
           }
         }
       }
+    } else if (p.action === 'deleteHistory') {
+      deleteRowByValue('異動紀錄', 0, p.id);
     } else if (p.action === 'updateHistory') {
       const h = p.historyItem;
       const s = SS.getSheetByName('異動紀錄'), d = s.getDataRange().getValues();
@@ -2473,6 +2478,90 @@ function deleteRowByValue(name, col, val) {
         });
         document.getElementById('btn-cancel-edit-hist').addEventListener('click', () => {
           document.getElementById('edit-history-modal').classList.add('hidden');
+        });
+        let deleteHistConfirmTimer = null;
+        const resetDeleteHistBtn = () => {
+          const btn = document.getElementById('btn-delete-edit-hist');
+          if (!btn) return;
+          btn.dataset.armed = '';
+          btn.textContent = '刪除此筆';
+          btn.style.background = '';
+          btn.style.color = '';
+          if (deleteHistConfirmTimer) {
+            clearTimeout(deleteHistConfirmTimer);
+            deleteHistConfirmTimer = null;
+          }
+        };
+        document.getElementById('btn-close-edit-hist').addEventListener('click', resetDeleteHistBtn);
+        document.getElementById('btn-cancel-edit-hist').addEventListener('click', resetDeleteHistBtn);
+        document.getElementById('btn-delete-edit-hist').addEventListener('click', async () => {
+          const btn = document.getElementById('btn-delete-edit-hist');
+          const id = document.getElementById('edit-hist-id').value;
+          const rec = state.history.find((h) => String(h.id) === String(id));
+          if (!rec) return;
+          if (btn.dataset.armed !== '1') {
+            btn.dataset.armed = '1';
+            btn.textContent = '確定刪除？';
+            btn.style.background = '#e11d48';
+            btn.style.color = '#ffffff';
+            if (deleteHistConfirmTimer) clearTimeout(deleteHistConfirmTimer);
+            deleteHistConfirmTimer = setTimeout(resetDeleteHistBtn, 4000);
+            return;
+          }
+          resetDeleteHistBtn();
+
+          state.history = state.history.filter((h) => String(h.id) !== String(id));
+
+          // Restore new machine back to personal stock if not already present
+          let restoredStockItem = null;
+          const newMacNorm = sanitizeMac(rec.newMac);
+          if (newMacNorm && !state.stock.some((st) => sanitizeMac(st.mac) === newMacNorm)) {
+            restoredStockItem = {
+              id: `M${Date.now().toString().slice(-5)}`,
+              model: rec.newModel || '',
+              mac: newMacNorm,
+              note: ''
+            };
+            state.stock.unshift(restoredStockItem);
+          }
+
+          // Remove matching pending return entries (by old MAC, or unique fallback by lineId + date)
+          const oldMacNorm = sanitizeMac(rec.oldMac);
+          const lineIdNorm = sanitizeMac(rec.lineId);
+          const recDateNorm = normalizeDateStr(rec.date);
+          let removedPendingReturns = oldMacNorm
+            ? state.returns.filter((r) => sanitizeMac(r.mac) === oldMacNorm)
+            : [];
+          if (removedPendingReturns.length === 0 && lineIdNorm && recDateNorm) {
+            const bySourceDate = state.returns.filter(
+              (r) => sanitizeMac(r.source) === lineIdNorm && normalizeDateStr(r.date) === recDateNorm
+            );
+            if (bySourceDate.length === 1) {
+              removedPendingReturns = bySourceDate;
+            }
+          }
+          if (removedPendingReturns.length > 0) {
+            const removeIds = new Set(removedPendingReturns.map((r) => String(r.id)));
+            state.returns = state.returns.filter((r) => !removeIds.has(String(r.id)));
+          }
+
+          saveState();
+          renderAll();
+          document.getElementById('edit-history-modal').classList.add('hidden');
+          showToast(
+            removedPendingReturns.length > 0
+              ? `已刪除紀錄，新機 ${newMacNorm} 已回歸庫存並移除待退料`
+              : `已刪除紀錄，新機 ${newMacNorm} 已回歸庫存`,
+            'info'
+          );
+
+          await postToGas({ action: 'deleteHistory', id: rec.id });
+          if (restoredStockItem) {
+            await postToGas({ action: 'addStock', ...restoredStockItem });
+          }
+          for (const rt of removedPendingReturns) {
+            await postToGas({ action: 'completeReturn', id: rt.id });
+          }
         });
 
         document.getElementById('edit-history-form').addEventListener('submit', async (e) => {
